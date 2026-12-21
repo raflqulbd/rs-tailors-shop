@@ -1,0 +1,230 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RS.Tailors Shop</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f2ee;color:#222;font-family:Arial,sans-serif}
+header{background:#171717;color:white;padding:20px;text-align:center}
+header h1{margin:0;color:white;font-size:27px}
+header p{margin:6px 0 0;color:#ccc}
+main{max-width:700px;margin:auto;padding:14px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat,.panel{background:white;padding:15px;border-radius:12px;margin-bottom:12px}
+.stat small{color:#777}
+.stat strong{display:block;font-size:22px;margin-top:7px}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+button{border:0;border-radius:8px;padding:12px;background:#222;color:white;font-size:15px;cursor:pointer}
+button:active{opacity:.7}
+nav button{background:#444}
+nav button.active{background:#087b58}
+input,select,textarea{width:100%;padding:12px;margin:6px 0 12px;border:1px solid #ccc;border-radius:7px;font-size:16px;background:white}
+label{font-size:14px;font-weight:bold}
+h2{font-size:20px;margin-top:0}
+h3{font-size:16px}
+.view{display:none}
+.view.active{display:block}
+.measure{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.measure input{margin-top:5px}
+.primary{background:#087b58;width:100%;margin-top:8px}
+.danger{background:#a83232}
+.secondary{background:#555}
+.item{border:1px solid #ddd;border-radius:9px;padding:12px;margin:10px 0}
+.item p{margin:6px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.actions button{flex:1}
+footer{text-align:center;color:#777;padding:20px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>RS.Tailors</h1>
+<p>দোকান ব্যবস্থাপনা</p>
+</header>
+<main>
+<div class="stats">
+<div class="stat"><small>মোট অর্ডার</small><strong id="totalOrders">0</strong></div>
+<div class="stat"><small>মোট বিল</small><strong id="totalBill">৳0</strong></div>
+<div class="stat"><small>জমা টাকা</small><strong id="totalPaid">৳0</strong></div>
+<div class="stat"><small>বাকি টাকা</small><strong id="totalDue">৳0</strong></div>
+</div>
+<nav>
+<button class="active" onclick="showTab('home',this)">হোম</button>
+<button onclick="showTab('customer',this)">নতুন কাস্টমার</button>
+<button onclick="showTab('order',this)">নতুন অর্ডার</button>
+<button onclick="showTab('list',this)">অর্ডার খুঁজুন</button>
+</nav>
+<section id="home" class="view active">
+<div class="panel">
+<h2>স্বাগতম!</h2>
+<p>RS.Tailors দোকানের কাস্টমার, মাপ, অর্ডার ও টাকার হিসাব এক জায়গায় রাখুন।</p>
+<button class="primary" onclick="showTab('customer')">+ কাস্টমার যোগ করুন</button>
+<button class="primary" onclick="showTab('order')">+ নতুন অর্ডার নিন</button>
+</div>
+<div class="panel">
+<h3>সর্বশেষ অর্ডার</h3>
+<div id="recent">এখনো কোনো অর্ডার নেই।</div>
+</div>
+</section>
+<section id="customer" class="view">
+<div class="panel">
+<h2>নতুন কাস্টমার</h2>
+<label>কাস্টমারের নাম</label>
+<input id="cName" placeholder="নাম লিখুন">
+<label>মোবাইল নম্বর</label>
+<input id="cPhone" type="tel" placeholder="01XXXXXXXXX">
+<label>ঠিকানা / নোট</label>
+<textarea id="cNote" placeholder="ঠিকানা বা অন্য তথ্য"></textarea>
+<h3>শার্টের মাপ (ইঞ্চি)</h3>
+<div id="shirtFields" class="measure"></div>
+<h3>প্যান্টের মাপ (ইঞ্চি)</h3>
+<div id="pantFields" class="measure"></div>
+<button class="primary" onclick="saveCustomer()">কাস্টমার সংরক্ষণ</button>
+</div>
+</section>
+<section id="order" class="view">
+<div class="panel">
+<h2>নতুন অর্ডার</h2>
+<label>কাস্টমার নির্বাচন</label>
+<select id="oCustomer"><option value="">কাস্টমার নির্বাচন করুন</option></select>
+<label>পোশাকের ধরন</label>
+<select id="oType">
+<option>শার্ট</option><option>প্যান্ট</option><option>পাঞ্জাবি</option><option>পায়জামা</option><option>অন্যান্য</option>
+</select>
+<label>অর্ডারের বিবরণ</label>
+<textarea id="oNote" placeholder="কাপড়, ডিজাইন বা বিশেষ নির্দেশনা"></textarea>
+<label>অর্ডারের তারিখ</label>
+<input id="oDate" type="date">
+<label>ডেলিভারির তারিখ</label>
+<input id="oDelivery" type="date">
+<label>মোট বিল (টাকা)</label>
+<input id="oBill" type="number" min="0" placeholder="0">
+<label>অগ্রিম জমা (টাকা)</label>
+<input id="oPaid" type="number" min="0" placeholder="0">
+<button class="primary" onclick="saveOrder()">অর্ডার সংরক্ষণ</button>
+</div>
+</section>
+<section id="list" class="view">
+<div class="panel">
+<h2>অর্ডার খুঁজুন</h2>
+<input id="search" placeholder="নাম বা মোবাইল নম্বর লিখুন" oninput="renderOrders()">
+<div id="orders"></div>
+</div>
+</section>
+<footer>RS.Tailors | Rafiqul Islam</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let customers=JSON.parse(localStorage.getItem('rst_customers')||'[]');
+let orders=JSON.parse(localStorage.getItem('rst_orders')||'[]');
+const shirt=['বুক','পেট','কোমর','কাঁধ','হাতা','জামার লম্বা','গলা','কাফ'];
+const pant=['কোমর','হিপ','থাই','হাঁটু','পায়ের মুখ','প্যান্টের লম্বা'];
+function makeFields(id,fields,prefix){
+$(id).innerHTML=fields.map((f,i)=>`<div><label>${f}</label><input type="number" step="0.25" id="${prefix}${i}" placeholder="ইঞ্চি"></div>`).join('');
+}
+makeFields('shirtFields',shirt,'s');
+makeFields('pantFields',pant,'p');
+function save(){
+localStorage.setItem('rst_customers',JSON.stringify(customers));
+localStorage.setItem('rst_orders',JSON.stringify(orders));
+}
+function showTab(id,btn){
+document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+$(id).classList.add('active');
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+if(btn)btn.classList.add('active');
+if(id==='order')fillCustomers();
+if(id==='list')renderOrders();
+}
+function getMeasures(){
+let result={shirt:{},pant:{}};
+shirt.forEach((f,i)=>result.shirt[f]=$('s'+i).value);
+pant.forEach((f,i)=>result.pant[f]=$('p'+i).value);
+return result;
+}
+function saveCustomer(){
+let name=$('cName').value.trim();
+let phone=$('cPhone').value.trim();
+if(!name||!phone){alert('নাম ও মোবাইল নম্বর দিন');return}
+customers.push({id:Date.now(),name,phone,note:$('cNote').value,measures:getMeasures()});
+save();
+['cName','cPhone','cNote'].forEach(id=>$(id).value='');
+[...shirt.map((_,i)=>'s'+i),...pant.map((_,i)=>'p'+i)].forEach(id=>$(id).value='');
+update();
+alert('কাস্টমার সংরক্ষণ হয়েছে');
+showTab('home');
+}
+function fillCustomers(){
+$('oCustomer').innerHTML='<option value="">কাস্টমার নির্বাচন করুন</option>'+customers.map(c=>`<option value="${c.id}">${esc(c.name)} - ${esc(c.phone)}</option>`).join('');
+}
+function saveOrder(){
+let cid=Number($('oCustomer').value);
+let customer=customers.find(c=>c.id===cid);
+let bill=Number($('oBill').value);
+let paid=Number($('oPaid').value);
+if(!customer){alert('কাস্টমার নির্বাচন করুন');return}
+if(bill<=0||paid<0||paid>bill){alert('বিল ও অগ্রিমের টাকা সঠিকভাবে দিন');return}
+orders.push({id:Date.now(),cid,name:customer.name,phone:customer.phone,type:$('oType').value,note:$('oNote').value,date:$('oDate').value,delivery:$('oDelivery').value,bill,paid,due:bill-paid});
+save();
+['oNote','oDate','oDelivery','oBill','oPaid'].forEach(id=>$(id).value='');
+update();
+alert('অর্ডার সংরক্ষণ হয়েছে');
+showTab('home');
+}
+function esc(s){
+return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function renderOrders(){
+let q=$('search').value.toLowerCase().trim();
+let found=orders.filter(o=>o.name.toLowerCase().includes(q)||o.phone.includes(q)).reverse();
+$('orders').innerHTML=found.length?found.map(o=>`
+<div class="item">
+<strong>${esc(o.name)}</strong>
+<p>মোবাইল: ${esc(o.phone)}</p>
+<p>পোশাক: ${esc(o.type)}</p>
+<p>অর্ডার: ${esc(o.date||'নেই')} | ডেলিভারি: ${esc(o.delivery||'নেই')}</p>
+<p>মোট বিল: ৳${o.bill} | জমা: ৳${o.paid} | বাকি: ৳${o.due}</p>
+<p>${esc(o.note)}</p>
+<div class="actions">
+<button onclick="sms(${o.id})">SMS</button>
+<button class="secondary" onclick="addPayment(${o.id})">জমা নিন</button>
+<button class="danger" onclick="deleteOrder(${o.id})">মুছুন</button>
+</div></div>`).join(''):'কোনো অর্ডার পাওয়া যায়নি।';
+}
+function sms(id){
+let o=orders.find(x=>x.id===id);
+if(!o)return;
+let msg=`প্রিয় ${o.name}, আপনার ${o.type} অর্ডারের বাকি টাকা ৳${o.due}। ধন্যবাদ - RS.Tailors`;
+location.href='sms:'+o.phone+'?body='+encodeURIComponent(msg);
+}
+function addPayment(id){
+let o=orders.find(x=>x.id===id);
+if(!o)return;
+let amount=Number(prompt('কত টাকা জমা নিয়েছেন?',o.due));
+if(!amount||amount<=0||amount>o.due)return;
+o.paid+=amount;
+o.due=o.bill-o.paid;
+save();update();
+}
+function deleteOrder(id){
+if(!confirm('এই অর্ডারটি মুছতে চান?'))return;
+orders=orders.filter(o=>o.id!==id);
+save();update();
+}
+function update(){
+$('totalOrders').textContent=orders.length;
+$('totalBill').textContent='৳'+orders.reduce((a,o)=>a+o.bill,0);
+$('totalPaid').textContent='৳'+orders.reduce((a,o)=>a+o.paid,0);
+$('totalDue').textContent='৳'+orders.reduce((a,o)=>a+o.due,0);
+$('recent').innerHTML=orders.length?orders.slice(-3).reverse().map(o=>`<div class="item"><b>${esc(o.name)}</b><p>${esc(o.type)} | বাকি ৳${o.due}</p></div>`).join(''):'এখনো কোনো অর্ডার নেই।';
+fillCustomers();
+renderOrders();
+}
+$('oDate').value=new Date().toISOString().slice(0,10);
+update();
+</script>
+</body>
+</html>
