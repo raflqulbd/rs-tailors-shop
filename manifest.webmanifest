@@ -1,0 +1,19 @@
+{
+  "name": "RS.Tailors Shop Management",
+  "short_name": "RS.Tailors",
+  "description": "RS.Tailors দোকান ব্যবস্থাপনা",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#07110c",
+  "theme_color": "#07110c",
+  "lang": "bn",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
