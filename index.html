@@ -114,6 +114,17 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 <div id="orders"></div>
 </div>
 </section>
+
+<section class="panel" id="backupPanel">
+<h2>ডাটা Backup ও Restore</h2>
+<p>আপনার কাস্টমার ও অর্ডারের হিসাব JSON ফাইলে সংরক্ষণ করুন। পরে সেই ফাইল দিয়ে তথ্য ফিরিয়ে আনতে পারবেন।</p>
+<button class="primary" onclick="exportBackup()">Backup ডাউনলোড করুন</button>
+<label for="backupFile">Backup ফাইল থেকে তথ্য ফিরিয়ে আনুন</label>
+<input id="backupFile" type="file" accept=".json,application/json">
+<button class="secondary" onclick="importBackup()">Restore করুন</button>
+<p><small>সতর্কতা: Restore করলে বর্তমান অ্যাপের তথ্য Backup ফাইলের তথ্য দিয়ে প্রতিস্থাপিত হবে।</small></p>
+</section>
+
 <footer>RS.Tailors | Rafiqul Islam</footer>
 </main>
 <script>
@@ -225,6 +236,34 @@ renderOrders();
 }
 $('oDate').value=new Date().toISOString().slice(0,10);
 update();
+
+function exportBackup(){
+const data={app:'RS.Tailors',version:1,exportedAt:new Date().toISOString(),customers,orders};
+const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+const url=URL.createObjectURL(blob);
+const a=document.createElement('a');
+a.href=url;
+a.download='RS-Tailors-Backup-'+new Date().toISOString().slice(0,10)+'.json';
+document.body.appendChild(a);a.click();a.remove();
+URL.revokeObjectURL(url);
+}
+function importBackup(){
+const file=$('backupFile').files[0];
+if(!file){alert('আগে একটি Backup JSON ফাইল নির্বাচন করুন');return}
+if(!confirm('বর্তমান কাস্টমার ও অর্ডারের তথ্য Backup ফাইলের তথ্য দিয়ে প্রতিস্থাপন হবে। আগে বর্তমান তথ্যের Backup আছে কি?'))return;
+const reader=new FileReader();
+reader.onload=()=>{
+try{
+const data=JSON.parse(reader.result);
+if(!data||data.app!=='RS.Tailors'||!Array.isArray(data.customers)||!Array.isArray(data.orders))throw new Error('invalid');
+if(!confirm('ফাইলে '+data.customers.length+' জন কাস্টমার এবং '+data.orders.length+'টি অর্ডার পাওয়া গেছে। Restore করবেন?'))return;
+customers=data.customers;orders=data.orders;save();update();alert('তথ্য সফলভাবে Restore হয়েছে।');
+}catch(e){alert('ফাইলটি সঠিক RS.Tailors Backup নয়।')}
+};
+reader.onerror=()=>alert('ফাইল পড়া যায়নি। আবার চেষ্টা করুন।');
+reader.readAsText(file);
+}
+
 </script>
 </body>
 </html>
