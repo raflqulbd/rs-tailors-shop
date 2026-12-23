@@ -104,6 +104,7 @@ footer{text-align:center;color:#9db8a4;padding:24px 10px;font-size:12px;letter-s
 <button onclick="showTab('customer',this)">নতুন কাস্টমার</button>
 <button onclick="showTab('order',this)">নতুন অর্ডার</button>
 <button onclick="showTab('list',this)">অর্ডার খুঁজুন</button>
+<button onclick="showTab('dues',this)">বাকি টাকা</button>
 </nav>
 <section id="home" class="view active">
 <div class="panel">
@@ -120,6 +121,9 @@ footer{text-align:center;color:#9db8a4;padding:24px 10px;font-size:12px;letter-s
 <section id="customer" class="view">
 <div class="panel">
 <h2>নতুন কাস্টমার</h2>
+<label>আগের কাস্টমার খুঁজুন (নাম/মোবাইল)</label>
+<input id="oldCustomerSearch" placeholder="নাম বা মোবাইল লিখুন" oninput="searchOldCustomers()">
+<div id="oldCustomerResults"></div>
 <label>কাস্টমারের নাম</label>
 <input id="cName" placeholder="নাম লিখুন">
 <label>মোবাইল নম্বর</label>
@@ -162,6 +166,14 @@ footer{text-align:center;color:#9db8a4;padding:24px 10px;font-size:12px;letter-s
 <div id="orders"></div>
 </div>
 </section>
+<section id="dues" class="view">
+<div class="panel">
+<h2>কাস্টমারের বাকি টাকা</h2>
+<p>একজন কাস্টমারের সব অর্ডারের বাকি একসঙ্গে দেখুন এবং জমা নিন।</p>
+<input id="dueSearch" placeholder="কাস্টমারের নাম বা মোবাইল লিখুন" oninput="renderDues()">
+<div id="dueCustomers"></div>
+</div>
+</section>
 
 <section class="panel" id="backupPanel">
 <h2>ডাটা Backup ও Restore</h2>
@@ -197,6 +209,8 @@ document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'))
 if(btn)btn.classList.add('active');
 if(id==='order')fillCustomers();
 if(id==='list')renderOrders();
+if(id==='dues')renderDues();
+if(id==='customer')searchOldCustomers();
 }
 function getMeasures(){
 let result={shirt:{},pant:{}};
@@ -208,13 +222,36 @@ function saveCustomer(){
 let name=$('cName').value.trim();
 let phone=$('cPhone').value.trim();
 if(!name||!phone){alert('নাম ও মোবাইল নম্বর দিন');return}
+let existing=customers.find(c=>c.id===currentCustomerId)||customers.find(c=>c.phone===phone);
+if(existing){
+if(existing.phone!==phone&&!confirm('এই নামে/নম্বরে আগের কাস্টমার আছে। তার তথ্য আপডেট করবেন?'))return;
+Object.assign(existing,{name,phone,note:$('cNote').value,measures:getMeasures()});
+}else{
 customers.push({id:Date.now(),name,phone,note:$('cNote').value,measures:getMeasures()});
+}
+currentCustomerId=null;
 save();
-['cName','cPhone','cNote'].forEach(id=>$(id).value='');
+['cName','cPhone','cNote','oldCustomerSearch'].forEach(id=>$(id).value='');
 [...shirt.map((_,i)=>'s'+i),...pant.map((_,i)=>'p'+i)].forEach(id=>$(id).value='');
+$('oldCustomerResults').innerHTML='';
 update();
-alert('কাস্টমার সংরক্ষণ হয়েছে');
+alert(existing?'পুরোনো কাস্টমারের তথ্য আপডেট হয়েছে':'কাস্টমার সংরক্ষণ হয়েছে');
 showTab('home');
+}
+let currentCustomerId=null;
+function searchOldCustomers(){
+const el=$('oldCustomerSearch');if(!el)return;
+const q=el.value.toLowerCase().trim();
+const found=q?customers.filter(c=>c.name.toLowerCase().includes(q)||c.phone.includes(q)):[];
+$('oldCustomerResults').innerHTML=found.length?found.map(c=>`<div class="item"><b>${esc(c.name)}</b><p>মোবাইল: ${esc(c.phone)}</p><button class="secondary" onclick="loadOldCustomer(${c.id})">এই কাস্টমারের তথ্য ব্যবহার করুন</button></div>`).join(''):(q?'কোনো পুরোনো কাস্টমার পাওয়া যায়নি।':'');
+}
+function loadOldCustomer(id){
+const c=customers.find(x=>x.id===id);if(!c)return;
+currentCustomerId=id;
+$('cName').value=c.name;$('cPhone').value=c.phone;$('cNote').value=c.note||'';
+shirt.forEach((f,i)=>$('s'+i).value=c.measures?.shirt?.[f]||'');
+pant.forEach((f,i)=>$('p'+i).value=c.measures?.pant?.[f]||'');
+alert('পুরোনো কাস্টমারের তথ্য ও মাপ চলে এসেছে। প্রয়োজন হলে পরিবর্তন করে সংরক্ষণ করুন।');
 }
 function fillCustomers(){
 $('oCustomer').innerHTML='<option value="">কাস্টমার নির্বাচন করুন</option>'+customers.map(c=>`<option value="${c.id}">${esc(c.name)} - ${esc(c.phone)}</option>`).join('');
@@ -259,14 +296,51 @@ if(!o)return;
 let msg=`প্রিয় ${o.name}, আপনার ${o.type} অর্ডারের বাকি টাকা ৳${o.due}। ধন্যবাদ - RS.Tailors`;
 location.href='sms:'+o.phone+'?body='+encodeURIComponent(msg);
 }
+function recordPayment(order,amount){
+order.paid=Number(order.paid||0)+amount;
+order.due=Math.max(0,Number(order.bill||0)-order.paid);
+if(!Array.isArray(order.payments))order.payments=[];
+order.payments.push({amount,date:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)});
+}
 function addPayment(id){
 let o=orders.find(x=>x.id===id);
-if(!o)return;
+if(!o||o.due<=0){alert('এই অর্ডারে কোনো বাকি নেই।');return}
 let amount=Number(prompt('কত টাকা জমা নিয়েছেন?',o.due));
-if(!amount||amount<=0||amount>o.due)return;
-o.paid+=amount;
-o.due=o.bill-o.paid;
+if(!amount||amount<=0||amount>o.due){if(amount>o.due)alert('বাকি টাকার চেয়ে বেশি জমা নেওয়া যাবে না।');return}
+recordPayment(o,amount);
 save();update();
+alert('টাকা জমা হয়েছে।');
+}
+function renderDues(){
+const el=$('dueCustomers');if(!el)return;
+const q=($('dueSearch')?.value||'').toLowerCase().trim();
+const groups=new Map();
+orders.forEach(o=>{
+if(Number(o.due||0)<=0)return;
+const key=String(o.cid||o.phone);
+if(!groups.has(key))groups.set(key,{name:o.name,phone:o.phone,orders:[],due:0});
+const g=groups.get(key);g.orders.push(o);g.due+=Number(o.due||0);
+});
+const found=[...groups.values()].filter(g=>g.name.toLowerCase().includes(q)||String(g.phone).includes(q));
+el.innerHTML=found.length?found.map(g=>{
+const ids=g.orders.map(o=>o.id).join(',');
+return `<div class="item"><strong>${esc(g.name)}</strong><p>মোবাইল: ${esc(g.phone)}</p><p>বাকি অর্ডার: ${g.orders.length}টি</p><p>মোট বাকি: <b>৳${g.due}</b></p><button class="primary" onclick="collectCustomerDue('${esc(g.phone)}','${esc(g.name)}')">এই কাস্টমারের টাকা জমা নিন</button><details><summary>জমার ইতিহাস ও অর্ডার দেখুন</summary>${g.orders.map(o=>`<p>${esc(o.type)} — বাকি ৳${o.due}</p>${(o.payments||[]).map(p=>`<small>জমা: ৳${p.amount} | তারিখ: ${esc(p.date||'তারিখ নেই')}</small><br>`).join('')}`).join('')}</details></div>`;
+}).join(''):'কোনো বাকি পাওয়া যায়নি।';
+}
+function collectCustomerDue(phone,name){
+const list=orders.filter(o=>o.phone===phone&&Number(o.due||0)>0).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+const total=list.reduce((sum,o)=>sum+Number(o.due||0),0);
+if(!total)return;
+const amount=Number(prompt(name+' — মোট বাকি ৳'+total+'। কত টাকা জমা নিয়েছেন?',total));
+if(!amount||amount<=0||amount>total){if(amount>total)alert('মোট বাকি টাকার চেয়ে বেশি দেওয়া যাবে না।');return}
+let remaining=amount;
+for(const o of list){
+if(remaining<=0)break;
+const part=Math.min(Number(o.due),remaining);
+recordPayment(o,part);remaining-=part;
+}
+save();update();renderDues();
+alert('৳'+amount+' জমা হয়েছে। পুরোনো অর্ডারের বাকি থেকে ধারাবাহিকভাবে সমন্বয় করা হয়েছে।');
 }
 function deleteOrder(id){
 if(!confirm('এই অর্ডারটি মুছতে চান?'))return;
@@ -281,6 +355,7 @@ $('totalDue').textContent='৳'+orders.reduce((a,o)=>a+o.due,0);
 $('recent').innerHTML=orders.length?orders.slice(-3).reverse().map(o=>`<div class="item"><b>${esc(o.name)}</b><p>${esc(o.type)} | বাকি ৳${o.due}</p></div>`).join(''):'এখনো কোনো অর্ডার নেই।';
 fillCustomers();
 renderOrders();
+renderDues();
 }
 $('oDate').value=new Date().toISOString().slice(0,10);
 update();
