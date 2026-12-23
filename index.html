@@ -456,7 +456,7 @@ function status(message,isError=false){
 async function saveToCloud(){
  if(!ready||!activeUserId)return;
  const data=window.getAppData();
- syncQueue=syncQueue.then(async()=>{
+ syncQueue=syncQueue.catch(()=>{}).then(async()=>{
   const {error}=await supabase.from('rs_tailors_backup').upsert({
    user_id:activeUserId,
    customers:data.customers,
