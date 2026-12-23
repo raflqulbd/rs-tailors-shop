@@ -123,6 +123,7 @@ footer{text-align:center;color:#9db8a4;padding:24px 10px;font-size:12px;letter-s
 <h1><img class="brandLogo" src="./logo.svg" alt="RS.Tailors Raflqul Islam logo"><span class="brandTitle">RS.Tailors<small>Raflqul Islam</small></span></h1>
 <p>দোকান ব্যবস্থাপনা</p>
 <button id="logoutBtn" type="button" style="display:none">লগআউট</button>
+<div id="cloudStatus" role="status" style="font-size:12px;color:#a8e6b8;margin-top:8px">অনলাইন সংযোগ প্রস্তুত হচ্ছে...</div>
 </header>
 <main>
 <div class="stats">
@@ -233,7 +234,15 @@ makeFields('pantFields',pant,'p');
 function save(){
 localStorage.setItem('rst_customers',JSON.stringify(customers));
 localStorage.setItem('rst_orders',JSON.stringify(orders));
+window.dispatchEvent(new Event('rs-tailors-data-changed'));
 }
+window.getAppData=()=>({customers,orders});
+window.loadCloudData=(data)=>{
+customers=Array.isArray(data.customers)?data.customers:[];
+orders=Array.isArray(data.orders)?data.orders:[];
+save();
+update();
+};
 function showTab(id,btn){
 document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
 $(id).classList.add('active');
@@ -434,18 +443,85 @@ const form=document.getElementById('loginForm');
 const button=document.getElementById('loginButton');
 const errorBox=document.getElementById('authError');
 const logout=document.getElementById('logoutBtn');
+const cloudStatus=document.getElementById('cloudStatus');
+let ready=false, activeUserId=null, syncTimer=null, syncQueue=Promise.resolve();
 function showApp(signedIn){
  gate.style.display=signedIn?'none':'flex';
  logout.style.display=signedIn?'inline-block':'none';
 }
+function status(message,isError=false){
+ cloudStatus.textContent=message;
+ cloudStatus.style.color=isError?'#ff9999':'#a8e6b8';
+}
+async function saveToCloud(){
+ if(!ready||!activeUserId)return;
+ const data=window.getAppData();
+ syncQueue=syncQueue.then(async()=>{
+  const {error}=await supabase.from('rs_tailors_backup').upsert({
+   user_id:activeUserId,
+   customers:data.customers,
+   orders:data.orders,
+   updated_at:new Date().toISOString()
+  },{onConflict:'user_id'});
+  if(error)throw error;
+ });
+ try{
+  await syncQueue;
+  status('☁️ অনলাইনে সংরক্ষিত');
+ }catch(error){
+  console.error('Cloud save failed:',error);
+  status('ইন্টারনেট/সিঙ্ক সমস্যা — Backup রাখুন',true);
+ }
+}
+function scheduleCloudSave(){
+ if(!ready)return;
+ clearTimeout(syncTimer);
+ syncTimer=setTimeout(saveToCloud,800);
+}
+async function syncUser(user){
+ if(!user||activeUserId===user.id&&ready)return;
+ ready=false;
+ activeUserId=user.id;
+ status('☁️ তথ্য মিলিয়ে দেখা হচ্ছে...');
+ try{
+  const {data:remote,error}=await supabase.from('rs_tailors_backup')
+   .select('customers,orders').eq('user_id',user.id).maybeSingle();
+  if(error)throw error;
+  if(remote){
+   window.loadCloudData(remote);
+  }else{
+   const local=window.getAppData();
+   const {error:uploadError}=await supabase.from('rs_tailors_backup').upsert({
+    user_id:user.id,customers:local.customers,orders:local.orders,updated_at:new Date().toISOString()
+   },{onConflict:'user_id'});
+   if(uploadError)throw uploadError;
+  }
+  ready=true;
+  status('☁️ অনলাইনে সংরক্ষিত');
+ }catch(error){
+  console.error('Initial cloud sync failed:',error);
+  status('সিঙ্ক হয়নি — আপনার ফোনের তথ্য অক্ষত আছে; Backup রাখুন',true);
+ }
+}
+window.addEventListener('rs-tailors-data-changed',scheduleCloudSave);
 try{
  const {data:{session},error}=await supabase.auth.getSession();
  if(error)throw error;
  showApp(!!session);
+ if(session)await syncUser(session.user);
+ else status('লগইন করলে অনলাইন সিঙ্ক চালু হবে');
 }catch(e){
  errorBox.textContent='সংযোগ করা যাচ্ছে না। ইন্টারনেট চালু করে আবার চেষ্টা করুন।';
+ status('সংযোগ করা যাচ্ছে না',true);
 }
-supabase.auth.onAuthStateChange((_event,session)=>showApp(!!session));
+supabase.auth.onAuthStateChange((event,session)=>{
+ showApp(!!session);
+ if(session){
+  if(event==='SIGNED_IN'||event==='INITIAL_SESSION')setTimeout(()=>syncUser(session.user),0);
+ }else{
+  ready=false;activeUserId=null;status('লগইন করলে অনলাইন সিঙ্ক চালু হবে');
+ }
+});
 form.addEventListener('submit',async(event)=>{
  event.preventDefault();
  errorBox.textContent='';
