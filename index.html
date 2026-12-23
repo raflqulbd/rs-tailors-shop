@@ -87,13 +87,15 @@ footer{text-align:center;color:#9db8a4;padding:24px 10px;font-size:12px;letter-s
 @media(max-width:360px){main{padding:12px 10px}.stat,.panel{padding:13px}.actions{gap:6px}.actions button{font-size:12px}}
 </style>
 <style>
-#pinGate{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at top,#163b25,#060d09 70%);display:flex;align-items:center;justify-content:center;padding:22px}
-#pinGate .pinCard{width:100%;max-width:360px;background:#101b14;border:1px solid #40cd7755;border-radius:18px;padding:24px;box-shadow:0 16px 50px #0009;text-align:center}
-#pinGate h2{color:#58dc8c;margin:0 0 8px}
-#pinGate p{color:#c4d3c8;font-size:14px}
-#pinGate input{text-align:center;letter-spacing:10px;font-size:24px}
-#pinGate button{width:100%;background:linear-gradient(135deg,#087c3b,#58dc8c);color:#041108;font-weight:800}
-#pinError{color:#ff9999;min-height:20px;font-size:13px}
+#authGate{position:fixed;inset:0;z-index:999999;background:radial-gradient(ellipse at top,#163b25,#060d09 70%);display:flex;align-items:center;justify-content:center;padding:22px}
+#authGate .authCard{width:100%;max-width:380px;background:#101b14;border:1px solid #40cd7755;border-radius:18px;padding:24px;box-shadow:0 16px 50px #0009}
+#authGate h2{color:#58dc8c;text-align:center;margin:0 0 8px}
+#authGate p{color:#c4d3c8;text-align:center;font-size:14px}
+#authGate label{display:block;margin-top:12px}
+#authGate input{letter-spacing:normal}
+#authGate button{width:100%;margin-top:12px;background:linear-gradient(135deg,#087c3b,#58dc8c);color:#041108;font-weight:800}
+#authError{color:#ff9999;min-height:22px;font-size:13px;text-align:center;margin-top:8px}
+#logoutBtn{margin-top:10px;background:#203a29;color:#c9f4d5;font-size:12px;padding:8px 14px}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#07110c">
@@ -104,21 +106,23 @@ footer{text-align:center;color:#9db8a4;padding:24px 10px;font-size:12px;letter-s
 </head>
 <body>
 
-<div id="pinGate">
-  <div class="pinCard">
+<div id="authGate">
+  <form class="authCard" id="loginForm">
     <h2>RS.Tailors</h2>
-    <p id="pinMessage">আপনার অ্যাপের জন্য ৪–৬ সংখ্যার PIN তৈরি করুন।</p>
-    <input id="pinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="••••" autocomplete="off">
-    <input id="pinConfirm" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="PIN আবার লিখুন" autocomplete="off" style="display:none;letter-spacing:3px;font-size:16px">
-    <div id="pinError"></div>
-    <button id="pinSubmit" type="button">PIN সংরক্ষণ করুন</button>
-    <p style="font-size:11px;margin-top:14px">এই PIN এই iPhone-এর ব্রাউজারে সংরক্ষিত থাকবে। এটি ডিভাইসের পাসকোডের বিকল্প নয়।</p>
-  </div>
+    <p>শুধু মালিকের অ্যাকাউন্ট দিয়ে প্রবেশ করুন</p>
+    <label for="loginEmail">ইমেইল</label>
+    <input id="loginEmail" type="email" autocomplete="username" required placeholder="আপনার ইমেইল">
+    <label for="loginPassword">পাসওয়ার্ড</label>
+    <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="পাসওয়ার্ড লিখুন">
+    <div id="authError" role="alert"></div>
+    <button id="loginButton" type="submit">লগইন করুন</button>
+  </form>
 </div>
 
 <header>
 <h1><img class="brandLogo" src="./logo.svg" alt="RS.Tailors Raflqul Islam logo"><span class="brandTitle">RS.Tailors<small>Raflqul Islam</small></span></h1>
 <p>দোকান ব্যবস্থাপনা</p>
+<button id="logoutBtn" type="button" style="display:none">লগআউট</button>
 </header>
 <main>
 <div class="stats">
@@ -418,38 +422,55 @@ reader.readAsText(file);
 </script>
 
 <script>
-(function(){
- const gate=document.getElementById('pinGate'),input=document.getElementById('pinInput'),confirmInput=document.getElementById('pinConfirm'),message=document.getElementById('pinMessage'),error=document.getElementById('pinError'),button=document.getElementById('pinSubmit');
- const HASH_KEY='rst_pin_hash_v1',SALT_KEY='rst_pin_salt_v1';
- let setup=!localStorage.getItem(HASH_KEY);
- if(!setup){message.textContent='অ্যাপ খুলতে আপনার PIN দিন।';confirmInput.style.display='none';button.textContent='অ্যাপ খুলুন';}
- async function digest(pin,salt){
-  const enc=new TextEncoder();
-  const key=await crypto.subtle.importKey('raw',enc.encode(pin),'PBKDF2',false,['deriveBits']);
-  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),iterations:120000,hash:'SHA-256'},key,256);
-  return Array.from(new Uint8Array(bits)).map(b=>b.toString(16).padStart(2,'0')).join('');
- }
- button.addEventListener('click',async()=>{
-  const pin=input.value;
-  if(!/^\d{4,6}$/.test(pin)){error.textContent='৪ থেকে ৬ সংখ্যার PIN দিন।';return;}
-  button.disabled=true;
-  try{
-   if(setup){
-    if(pin!==confirmInput.value){error.textContent='দুইবারের PIN এক হয়নি।';button.disabled=false;return;}
-    const salt=Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b=>b.toString(16).padStart(2,'0')).join('');
-    localStorage.setItem(SALT_KEY,salt);localStorage.setItem(HASH_KEY,await digest(pin,salt));
-   }else{
-    const ok=await digest(pin,localStorage.getItem(SALT_KEY)||'')===localStorage.getItem(HASH_KEY);
-    if(!ok){error.textContent='PIN সঠিক নয়। আবার চেষ্টা করুন।';input.value='';button.disabled=false;return;}
-   }
-   gate.remove();
-  }catch(e){error.textContent='এই ব্রাউজারে নিরাপদ PIN চালু করা যায়নি।';button.disabled=false;}
- });
- input.addEventListener('keydown',e=>{if(e.key==='Enter')button.click();});
- confirmInput.addEventListener('keydown',e=>{if(e.key==='Enter')button.click();});
- if(setup)confirmInput.style.display='block';
-})();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+</script>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const SUPABASE_URL='https://xgvwsrvitzbpdzmoovda.supabase.co';
+const SUPABASE_KEY='sb_publishable_qE8IKfUUUc8slit20lLL_Q_Vee_Qcvq';
+const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const gate=document.getElementById('authGate');
+const form=document.getElementById('loginForm');
+const button=document.getElementById('loginButton');
+const errorBox=document.getElementById('authError');
+const logout=document.getElementById('logoutBtn');
+function showApp(signedIn){
+ gate.style.display=signedIn?'none':'flex';
+ logout.style.display=signedIn?'inline-block':'none';
+}
+try{
+ const {data:{session},error}=await supabase.auth.getSession();
+ if(error)throw error;
+ showApp(!!session);
+}catch(e){
+ errorBox.textContent='সংযোগ করা যাচ্ছে না। ইন্টারনেট চালু করে আবার চেষ্টা করুন।';
+}
+supabase.auth.onAuthStateChange((_event,session)=>showApp(!!session));
+form.addEventListener('submit',async(event)=>{
+ event.preventDefault();
+ errorBox.textContent='';
+ button.disabled=true;
+ button.textContent='প্রবেশ করা হচ্ছে...';
+ try{
+  const {error}=await supabase.auth.signInWithPassword({
+   email:document.getElementById('loginEmail').value.trim(),
+   password:document.getElementById('loginPassword').value
+  });
+  if(error)throw error;
+  document.getElementById('loginPassword').value='';
+ }catch(e){
+  errorBox.textContent='ইমেইল বা পাসওয়ার্ড সঠিক নয়, অথবা ইন্টারনেট সংযোগে সমস্যা হয়েছে।';
+ }finally{
+  button.disabled=false;
+  button.textContent='লগইন করুন';
+ }
+});
+logout.addEventListener('click',async()=>{
+ logout.disabled=true;
+ const {error}=await supabase.auth.signOut();
+ if(error)alert('লগআউট করা যায়নি। আবার চেষ্টা করুন।');
+ logout.disabled=false;
+});
 </script>
 
 </body>
