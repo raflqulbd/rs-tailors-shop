@@ -47,7 +47,7 @@ html{background:var(--bg);scroll-behavior:smooth}
 body{margin:0;background:radial-gradient(ellipse at top,#163b25 0%,#0b1710 45%,#060d09 100%);color:var(--white);font-family:system-ui,-apple-system,"Noto Sans Bengali",Arial,sans-serif;min-height:100vh}
 header{position:relative;overflow:hidden;background:linear-gradient(135deg,#050b07,#102619 58%,#08110b);color:var(--white);padding:30px 18px 26px;text-align:center;border-bottom:1px solid var(--line);box-shadow:0 12px 35px #0008}
 header:before{content:"";position:absolute;inset:8px;border:1px solid rgba(64,205,119,.22);border-radius:14px;pointer-events:none}
-header h1{margin:0;color:var(--gold2);font-family:Georgia,serif;font-size:clamp(29px,7vw,38px);letter-spacing:2px;text-shadow:0 2px 18px #20a45b40}
+header h1{margin:0;color:var(--gold2);font-family:Georgia,serif;font-size:clamp(29px,7vw,38px);letter-spacing:2px;text-shadow:0 2px 18px #20a45b40;display:flex;align-items:center;justify-content:center;gap:12px}.brandMark{display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;border:2px solid var(--gold2);border-radius:14px;background:#07110c;color:#58dc8c;font-family:Georgia,serif;font-size:24px;letter-spacing:-2px;box-shadow:0 0 18px #20a45b35}
 header p{margin:7px 0 0;color:#b9e6c8;font-size:13px;letter-spacing:1.5px}
 main{max-width:760px;margin:auto;padding:18px 14px 30px}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
@@ -117,7 +117,7 @@ footer{text-align:center;color:#9db8a4;padding:24px 10px;font-size:12px;letter-s
 </div>
 
 <header>
-<h1>RS.Tailors</h1>
+<h1><span class="brandMark">R/S</span><span>RS.Tailors</span></h1>
 <p>দোকান ব্যবস্থাপনা</p>
 </header>
 <main>
