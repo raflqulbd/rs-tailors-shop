@@ -442,7 +442,9 @@ function renderWorkOrders(){
 function renderPaidCustomers(){
  const payers=customers.map(c=>{
   const list=orders.filter(o=>o.cid===c.id);
-  const paid=list.reduce((sum,o)=>sum+Number(o.paid||0),0);
+  const orderPaid=list.reduce((sum,o)=>sum+Number(o.paid||0),0);
+  const oldDuePaid=transactions.filter(t=>t.cid===c.id).reduce((sum,t)=>sum+(t.allocations||[]).filter(a=>a.type==='আগের বাকি').reduce((n,a)=>n+Number(a.amount||0),0),0);
+  const paid=orderPaid+oldDuePaid;
   const bill=list.reduce((sum,o)=>sum+Number(o.bill||0),0);
   return {customer:c,paid,bill,count:list.length};
  }).filter(x=>x.paid>0).sort((a,b)=>b.paid-a.paid);
@@ -582,11 +584,15 @@ function importBackup(){
 function update(){
 $('totalOrders').textContent=orders.length;
 $('totalBill').textContent='৳'+orders.reduce((a,o)=>a+o.bill,0);
-$('totalPaid').textContent='৳'+orders.reduce((a,o)=>a+o.paid,0);
+const orderPaidTotal=orders.reduce((a,o)=>a+Number(o.paid||0),0);
+const oldDuePaidTotal=transactions.reduce((sum,t)=>sum+(t.allocations||[]).filter(a=>a.type==='আগের বাকি').reduce((n,a)=>n+Number(a.amount||0),0),0);
+$('totalPaid').textContent='৳'+(orderPaidTotal+oldDuePaidTotal);
 $('totalDue').textContent='৳'+(orders.reduce((a,o)=>a+o.due,0)+customers.reduce((a,c)=>a+(Number(c.previousDue)||0),0));
 $('recent').innerHTML=orders.length?orders.slice(-3).reverse().map(o=>`<div class="item"><b>${esc(o.name)}</b><p>${getOrderItems(o).map(it=>esc(it.type)+' '+(Number(it.qty)||1)+' পিস').join(' + ')} | বাকি ৳${o.due}</p></div>`).join(''):'এখনো কোনো অর্ডার নেই।';
 fillCustomers();
 renderOrders();
+renderDueCustomers();
+renderPaidCustomers();
 }
 
 $('oDate').value=new Date().toISOString().slice(0,10);
