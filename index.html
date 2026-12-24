@@ -152,7 +152,7 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 </div>
 </section>
 
-<section id="dues" class="view"><div class="panel"><h2>যাদের টাকা বাকি আছে</h2><p>শুধু যেসব কাস্টমারের টাকা এখনো পাওনা আছে, তাদের তালিকা এখানে দেখা যাবে।</p><div id="dueCustomers"></div></div></section>
+<section id="dues" class="view"><div class="panel"><h2>যাদের টাকা বাকি আছে</h2><p>শুধু যেসব কাস্টমারের টাকা এখনো পাওনা আছে, তাদের তালিকা এখানে দেখা যাবে।</p><input id="dueSearch" placeholder="নাম বা মোবাইল নম্বর দিয়ে বাকি কাস্টমার খুঁজুন" oninput="renderDueCustomers()"><div id="dueResultCount" aria-live="polite"></div><div id="dueCustomers"></div></div></section>
 <section id="paid" class="view"><div class="panel"><h2>যেসব কাস্টমার টাকা জমা দিয়েছেন</h2><p>প্রতিটি কাস্টমারের অর্ডারে মোট কত টাকা জমা হয়েছে, এখানে দেখা যাবে।</p><div id="paidCustomers"></div></div></section>
 <section id="backup" class="view">
 <div class="panel">
@@ -457,21 +457,24 @@ function renderPaidCustomers(){
 }
 
 function renderDueCustomers(){
+ const q=($('dueSearch')?.value||'').toLowerCase().trim();
  const debtors=customers.map(c=>{
   const list=orders.filter(o=>o.cid===c.id);
   const oldDue=Number(c.previousDue)||0;
   const orderDue=list.reduce((sum,o)=>sum+Number(o.due||0),0);
   return {customer:c,oldDue,orderDue,total:oldDue+orderDue};
- }).filter(x=>x.total>0).sort((a,b)=>b.total-a.total);
+ }).filter(x=>x.total>0)
+   .filter(x=>x.customer.name.toLowerCase().includes(q)||String(x.customer.phone||'').toLowerCase().includes(q))
+   .sort((a,b)=>b.total-a.total);
+ $('dueResultCount').textContent=q?'খুঁজে পাওয়া বাকি কাস্টমার: '+debtors.length+' জন':'মোট বাকি কাস্টমার: '+debtors.length+' জন';
  $('dueCustomers').innerHTML=debtors.length?debtors.map(x=>
   '<div class="item"><b>'+esc(x.customer.name)+'</b>'+
   '<p>মোবাইল: '+esc(x.customer.phone)+'</p>'+
   '<p>আগের বাকি: ৳'+x.oldDue+'</p>'+
   '<p>বর্তমান অর্ডারের বাকি: ৳'+x.orderDue+'</p>'+
   '<p><strong>মোট পাওনা: ৳'+x.total+'</strong></p><button class="secondary" onclick="addCustomerPayment('+x.customer.id+')">টাকা জমা নিন</button></div>'
- ).join(''):'<p>আলহামদুলিল্লাহ, এখন কারও টাকা বাকি নেই।</p>';
+ ).join(''):(q?'<p>এই নামে বা নম্বরে কোনো বাকি কাস্টমার পাওয়া যায়নি।</p>':'<p>আলহামদুলিল্লাহ, এখন কারও টাকা বাকি নেই।</p>');
 }
-
 function sms(id){
 let o=orders.find(x=>x.id===id);
 if(!o)return;
