@@ -15,6 +15,8 @@ main{max-width:700px;margin:auto;padding:14px}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .stat,.panel{background:white;padding:15px;border-radius:12px;margin-bottom:12px}
 .stat small{color:#777}
+.stat.clickable{cursor:pointer;border:2px solid #087b58}
+.stat.clickable:active{transform:scale(.99)}
 .stat strong{display:block;font-size:22px;margin-top:7px}
 nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 button{border:0;border-radius:8px;padding:12px;background:#222;color:white;font-size:15px;cursor:pointer}
@@ -58,7 +60,7 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 <div class="stat"><small>মোট অর্ডার</small><strong id="totalOrders">0</strong></div>
 <div class="stat"><small>মোট বিল</small><strong id="totalBill">৳0</strong></div>
 <div class="stat"><small>জমা টাকা</small><strong id="totalPaid">৳0</strong></div>
-<div class="stat"><small>বাকি টাকা</small><strong id="totalDue">৳0</strong></div>
+<div class="stat clickable" role="button" tabindex="0" onclick="showTab('dues')" onkeydown="if(event.key==='Enter'||event.key===' ')showTab('dues')"><small>বাকি টাকা · তালিকা দেখতে চাপ দিন</small><strong id="totalDue">৳0</strong></div>
 </div>
 
 <nav>
@@ -149,6 +151,7 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 </div>
 </section>
 
+<section id="dues" class="view"><div class="panel"><h2>যাদের টাকা বাকি আছে</h2><p>শুধু যেসব কাস্টমারের টাকা এখনো পাওনা আছে, তাদের তালিকা এখানে দেখা যাবে।</p><div id="dueCustomers"></div></div></section>
 <footer>RS.Tailors | Rafiqul Islam</footer>
 </main>
 
@@ -205,6 +208,7 @@ document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'))
 if(btn)btn.classList.add('active');
 if(id==='order'){fillCustomers();loadOrderMeasures();}
 if(id==='list')renderOrders();
+if(id==='dues')renderDueCustomers();
 }
 
 
@@ -295,6 +299,22 @@ $('orders').innerHTML=foundCustomers.length?foundCustomers.map(c=>{
  </details>`;
 }).join(''):'কোনো কাস্টমার পাওয়া যায়নি।';
 }
+function renderDueCustomers(){
+ const debtors=customers.map(c=>{
+  const list=orders.filter(o=>o.cid===c.id);
+  const oldDue=Number(c.previousDue)||0;
+  const orderDue=list.reduce((sum,o)=>sum+Number(o.due||0),0);
+  return {customer:c,oldDue,orderDue,total:oldDue+orderDue};
+ }).filter(x=>x.total>0).sort((a,b)=>b.total-a.total);
+ $('dueCustomers').innerHTML=debtors.length?debtors.map(x=>
+  '<div class="item"><b>'+esc(x.customer.name)+'</b>'+
+  '<p>মোবাইল: '+esc(x.customer.phone)+'</p>'+
+  '<p>আগের বাকি: ৳'+x.oldDue+'</p>'+
+  '<p>বর্তমান অর্ডারের বাকি: ৳'+x.orderDue+'</p>'+
+  '<p><strong>মোট পাওনা: ৳'+x.total+'</strong></p></div>'
+ ).join(''):'<p>আলহামদুলিল্লাহ, এখন কারও টাকা বাকি নেই।</p>';
+}
+
 function sms(id){
 let o=orders.find(x=>x.id===id);
 if(!o)return;
