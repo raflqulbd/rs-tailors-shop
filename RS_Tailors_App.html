@@ -29,6 +29,12 @@ h3{font-size:16px}
 .view.active{display:block}
 .measure{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .measure input{margin-top:5px}
+.measure-card{background:#fff;border:1px solid #ddd;border-radius:8px;padding:8px}
+.measure-card label{display:block}
+.measure-card input{font-size:18px}
+.measure-view{background:#f6f6f6;padding:12px;border-radius:8px;margin-top:10px}
+.measure-view b{font-size:18px}
+.measure-view span{display:inline-block;padding:6px 9px;background:white;border:1px solid #ddd;border-radius:6px;margin:4px;font-size:16px}
 .primary{background:#087b58;width:100%;margin-top:8px}
 .danger{background:#a83232}
 .secondary{background:#555}
@@ -85,10 +91,11 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 <label>ঠিকানা / নোট</label>
 <textarea id="cNote" placeholder="ঠিকানা বা অন্য তথ্য"></textarea>
 
-<h3>শার্টের মাপ (ইঞ্চি)</h3>
-<div id="shirtFields" class="measure"></div>
-<h3>প্যান্টের মাপ (ইঞ্চি)</h3>
-<div id="pantFields" class="measure"></div>
+<h3>কাস্টমারের পোশাকভিত্তিক মাপ (ইঞ্চি)</h3>
+<p>যে পোশাকের মাপ নেবেন, সেটি নির্বাচন করে মাপ লিখুন। অন্য পোশাকের মাপও পরে যোগ করতে পারবেন।</p>
+<label>পোশাক নির্বাচন</label>
+<select id="cMeasureType" onchange="renderCustomerMeasureFields()"></select>
+<div id="customerMeasureFields" class="measure"></div>
 
 <button class="primary" onclick="saveCustomer()">কাস্টমার সংরক্ষণ</button>
 </div>
@@ -105,8 +112,16 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 <option>প্যান্ট</option>
 <option>পাঞ্জাবি</option>
 <option>পায়জামা</option>
-<option>অন্যান্য</option>
+<option>থ্রি-পিস</option>
+<option>বোরকা</option>
+<option>ইস্কাট</option>
+<option>গোল জামা</option>
 </select>
+<div class="panel" style="background:#f7f7f7">
+<h3>এই অর্ডারের পোশাকের মাপ (ইঞ্চি)</h3>
+<div id="orderMeasureFields" class="measure"></div>
+<p id="measureHint">কাস্টমার ও পোশাক নির্বাচন করলে সংরক্ষিত মাপ এখানে দেখা যাবে।</p>
+</div>
 <label>অর্ডারের বিবরণ</label>
 <textarea id="oNote" placeholder="কাপড়, ডিজাইন বা বিশেষ নির্দেশনা"></textarea>
 <label>অর্ডারের তারিখ</label>
@@ -137,16 +152,32 @@ const $=id=>document.getElementById(id);
 let customers=JSON.parse(localStorage.getItem('rst_customers')||'[]');
 let orders=JSON.parse(localStorage.getItem('rst_orders')||'[]');
 
-const shirt=['বুক','পেট','কোমর','কাঁধ','হাতা','জামার লম্বা','গলা','কাফ'];
-const pant=['কোমর','হিপ','থাই','হাঁটু','পায়ের মুখ','প্যান্টের লম্বা'];
-
-function makeFields(id,fields,prefix){
-$(id).innerHTML=fields.map((f,i)=>
-`<div><label>${f}</label><input type="number" step="0.25" id="${prefix}${i}" placeholder="ইঞ্চি"></div>`
-).join('');
+const garmentMeasures={
+'শার্ট':['লম্বা','বুক','পেট','কোমর','কাঁধ','হাতা','গলা','কাফ'],
+'প্যান্ট':['কোমর','হিপ','থাই','হাঁটু','পায়ের মুখ','লম্বা'],
+'থ্রি-পিস':['কামিজ লম্বা','বুক','কোমর','হিপ','কাঁধ','হাতা','গলা','সালোয়ার কোমর','সালোয়ার লম্বা','ওড়না'],
+'পাঞ্জাবি':['লম্বা','বুক','পেট','কোমর','কাঁধ','হাতা','গলা','কাফ'],
+'পায়জামা':['কোমর','হিপ','থাই','পায়ের মুখ','লম্বা'],
+'বোরকা':['লম্বা','বুক','কোমর','হিপ','কাঁধ','হাতা','গলা','ঘের'],
+'ইস্কাট':['লম্বা','বুক','কোমর','হিপ','কাঁধ','হাতা','গলা','ঘের'],
+'গোল জামা':['লম্বা','বুক','কোমর','হিপ','কাঁধ','হাতা','গলা','ঘের']
+};
+function makeMeasureInputs(containerId,type,values={},prefix='m'){
+ const fields=garmentMeasures[type]||[];
+ $(containerId).innerHTML=fields.map((field,i)=>'<div class="measure-card"><label>'+field+'</label><input type="number" step="0.25" min="0" data-measure="'+esc(field)+'" id="'+prefix+i+'" value="'+esc(values[field]||'')+'" placeholder="ইঞ্চি"></div>').join('');
 }
-makeFields('shirtFields',shirt,'s');
-makeFields('pantFields',pant,'p');
+function readMeasureInputs(containerId){
+ const result={};
+ $(containerId).querySelectorAll('[data-measure]').forEach(input=>{if(input.value!=='')result[input.dataset.measure]=input.value;});
+ return result;
+}
+function renderCustomerMeasureFields(){
+ const type=$('cMeasureType').value;
+ const customer=customers.find(c=>c.id===Number($('editCustomerId')?.value));
+ makeMeasureInputs('customerMeasureFields',type,customer?.measurements?.[type]||{},'cm');
+}
+$('cMeasureType').innerHTML=Object.keys(garmentMeasures).map(t=>'<option>'+t+'</option>').join('');
+renderCustomerMeasureFields();
 
 function save(){
 localStorage.setItem('rst_customers',JSON.stringify(customers));
@@ -158,28 +189,27 @@ document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
 $(id).classList.add('active');
 document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
 if(btn)btn.classList.add('active');
-if(id==='order')fillCustomers();
+if(id==='order'){fillCustomers();loadOrderMeasures();}
 if(id==='list')renderOrders();
 }
 
-function getMeasures(){
-let result={shirt:{},pant:{}};
-shirt.forEach((f,i)=>result.shirt[f]=$('s'+i).value);
-pant.forEach((f,i)=>result.pant[f]=$('p'+i).value);
-return result;
-}
+
 
 function saveCustomer(){
 let name=$('cName').value.trim();
 let phone=$('cPhone').value.trim();
 if(!name||!phone){alert('নাম ও মোবাইল নম্বর দিন');return}
-customers.push({
-id:Date.now(),name,phone,note:$('cNote').value,
-measures:getMeasures()
-});
+const existing=customers.find(c=>c.phone===phone);
+const measurements=existing?.measurements||{};
+measurements[$('cMeasureType').value]=readMeasureInputs('customerMeasureFields');
+if(existing){
+ existing.name=name;existing.note=$('cNote').value;existing.measurements=measurements;
+}else{
+ customers.push({id:Date.now(),name,phone,note:$('cNote').value,measurements});
+}
 save();
 ['cName','cPhone','cNote'].forEach(id=>$(id).value='');
-[...shirt.map((_,i)=>'s'+i),...pant.map((_,i)=>'p'+i)].forEach(id=>$(id).value='');
+$('customerMeasureFields').innerHTML='';renderCustomerMeasureFields();
 update();
 alert('কাস্টমার সংরক্ষণ হয়েছে');
 showTab('home');
@@ -199,7 +229,7 @@ if(!customer){alert('কাস্টমার নির্বাচন করু
 if(!bill||bill<0||paid<0||paid>bill){alert('বিল ও অগ্রিমের টাকা সঠিকভাবে দিন');return}
 orders.push({
 id:Date.now(),cid,name:customer.name,phone:customer.phone,
-type:$('oType').value,note:$('oNote').value,
+type:$('oType').value,measurements:readMeasureInputs('orderMeasureFields'),note:$('oNote').value,
 date:$('oDate').value,delivery:$('oDelivery').value,
 bill,paid,due:bill-paid
 });
@@ -230,6 +260,7 @@ $('orders').innerHTML=found.length?found.map(o=>`
 <p>অর্ডার: ${esc(o.date||'নেই')} | ডেলিভারি: ${esc(o.delivery||'নেই')}</p>
 <p>মোট বিল: ৳${o.bill} | জমা: ৳${o.paid} | বাকি: ৳${o.due}</p>
 <p>${esc(o.note)}</p>
+<div class="measure-view"><b>পোশাকের মাপ (ইঞ্চি)</b><div>${Object.entries(o.measurements||{}).map(([k,v])=>'<span>'+esc(k)+': '+esc(v)+'″</span>').join('')||'এই অর্ডারে মাপ সংরক্ষিত নেই'}</div></div>
 <div class="actions">
 <button onclick="sms(${o.id})">SMS</button>
 <button class="secondary" onclick="addPayment(${o.id})">জমা নিন</button>
@@ -273,6 +304,7 @@ renderOrders();
 }
 
 $('oDate').value=new Date().toISOString().slice(0,10);
+loadOrderMeasures();
 update();
 </script>
 </body>
