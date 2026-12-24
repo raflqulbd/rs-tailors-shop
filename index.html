@@ -583,18 +583,20 @@ function renderReports(){
 }
 function printReport(){renderReports();printDocument('দোকানের হিসাব রিপোর্ট',$('reportResults').innerHTML);}
 function sms(id){
-let o=orders.find(x=>x.id===id);
+const o=orders.find(x=>x.id===id);
 if(!o)return;
-let msg=`আসসালামু আলাইকুম ${o.name} সাহেব।
+const c=customers.find(x=>x.id===o.cid);
+const customerName=c?.name||o.name||'কাস্টমার';
+const phone=c?.phone||o.phone||'';
+const due=Number(o.due)||0;
+const msg=`আসসালামু আলাইকুম ${customerName} সাহেব।
 
-RS.Tailors থেকে আপনার অর্ডারটি সম্পন্ন করার জন্য ধন্যবাদ। আপনার অর্ডারের মোট বকেয়া রয়েছে ৳${o.due}।
+RS.Tailors থেকে আপনার অর্ডারটি সম্পন্ন করার জন্য ধন্যবাদ। আপনার অর্ডারের মোট বকেয়া রয়েছে ৳${due}।
 
-আপনার অর্ডারটি গ্রহণের সময় অনুগ্রহ করে বকেয়া টাকা পরিশোধ করার জন্য অনুরোধ রইল।
+আপনার অর্ডারটি নেওয়ার সময় অনুগ্রহ করে বকেয়া টাকা পরিশোধ করার জন্য অনুরোধ রইল।
 
-শুভেচ্ছান্তে,
-Rafiqul Islam
-RS.Tailors`;
-location.href='sms:'+o.phone+'?body='+encodeURIComponent(msg);
+( Raflqul Islam )`;
+location.href='sms:'+phone+'?body='+encodeURIComponent(msg);
 }
 
 function addPayment(id){
