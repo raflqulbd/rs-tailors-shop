@@ -9,7 +9,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:#f4f2ee;color:#222;font-family:Arial,sans-serif}
 header{background:#171717;color:white;padding:20px;text-align:center}
-header h1{margin:0;color:white;font-size:27px}
+header h1{margin:0;color:#fff;font-size:27px}
 header p{margin:6px 0 0;color:#ccc}
 main{max-width:700px;margin:auto;padding:14px}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -29,6 +29,12 @@ h3{font-size:16px}
 .view.active{display:block}
 .measure{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .measure input{margin-top:5px}
+.measure-card{background:#fff;border:1px solid #ddd;border-radius:8px;padding:8px}
+.measure-card label{display:block}
+.measure-card input{font-size:18px}
+.measure-view{background:#f6f6f6;padding:12px;border-radius:8px;margin-top:10px}
+.measure-view b{font-size:18px}
+.measure-view span{display:inline-block;padding:6px 9px;background:white;border:1px solid #ddd;border-radius:6px;margin:4px;font-size:16px}
 .primary{background:#087b58;width:100%;margin-top:8px}
 .danger{background:#a83232}
 .secondary{background:#555}
@@ -36,95 +42,17 @@ h3{font-size:16px}
 .item p{margin:6px 0}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .actions button{flex:1}
+hr{border:0;border-top:1px solid #ddd;margin:15px 0}
 footer{text-align:center;color:#777;padding:20px;font-size:12px}
 </style>
-<style>
-
-/* RS.Tailors premium black & emerald green theme */
-:root{--bg:#07110c;--surface:#101b14;--surface2:#17251b;--gold:#20a45b;--gold2:#58dc8c;--muted:#a8b8ac;--line:rgba(64,205,119,.28);--white:#f0f8f2}
-*{box-sizing:border-box}
-html{background:var(--bg);scroll-behavior:smooth}
-body{margin:0;background:radial-gradient(ellipse at top,#163b25 0%,#0b1710 45%,#060d09 100%);color:var(--white);font-family:system-ui,-apple-system,"Noto Sans Bengali",Arial,sans-serif;min-height:100vh}
-header{position:relative;overflow:hidden;background:linear-gradient(135deg,#050b07,#102619 58%,#08110b);color:var(--white);padding:30px 18px 26px;text-align:center;border-bottom:1px solid var(--line);box-shadow:0 12px 35px #0008}
-header:before{content:"";position:absolute;inset:8px;border:1px solid rgba(64,205,119,.22);border-radius:14px;pointer-events:none}
-header h1{margin:0;color:var(--gold2);font-family:Georgia,serif;font-size:clamp(29px,7vw,38px);letter-spacing:2px;text-shadow:0 2px 18px #20a45b40;display:flex;align-items:center;justify-content:center;gap:12px}.brandLogo{width:104px;height:104px;object-fit:contain;border-radius:50%;border:1px solid rgba(214,154,37,.55);box-shadow:0 0 22px #d69a2530}.brandTitle{display:flex;flex-direction:column;align-items:flex-start;gap:3px}.brandTitle small{font:italic 15px Georgia,serif;color:#f4dfb2;letter-spacing:.5px}.brandMark{display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;border:2px solid var(--gold2);border-radius:14px;background:#07110c;color:#58dc8c;font-family:Georgia,serif;font-size:24px;letter-spacing:-2px;box-shadow:0 0 18px #20a45b35}
-header p{margin:7px 0 0;color:#b9e6c8;font-size:13px;letter-spacing:1.5px}
-main{max-width:760px;margin:auto;padding:18px 14px 30px}
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
-.stat,.panel{background:linear-gradient(145deg,#17251b,#101812);padding:17px;border:1px solid var(--line);border-radius:16px;margin-bottom:13px;box-shadow:0 8px 24px #0004}
-.stat{position:relative;overflow:hidden;min-height:92px}
-.stat:after{content:"";position:absolute;width:70px;height:70px;border:1px solid #40cd7728;border-radius:50%;right:-25px;top:-27px}
-.stat small{color:var(--muted);font-size:12px}
-.stat strong{display:block;color:var(--gold2);font-size:clamp(21px,5vw,26px);margin-top:9px;font-weight:750}
-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:16px 0}
-button{border:1px solid var(--line);border-radius:11px;padding:13px 12px;background:#173321;color:#c8f7d8;font-size:14px;font-weight:650;cursor:pointer;transition:transform .15s,background .15s,border-color .15s}
-button:active{transform:scale(.98);opacity:.85}
-nav button{background:#111d15;color:#c8d9cd;border-color:#294b34;min-height:46px}
-nav button.active{background:linear-gradient(135deg,#087c3b,#42d879);color:#041108;border-color:#58dc8c;box-shadow:0 4px 16px #20a45b45}
-input,select,textarea{width:100%;padding:13px;margin:7px 0 14px;border:1px solid #355541;border-radius:10px;font-size:16px;background:#0b140e;color:var(--white);outline:none;accent-color:var(--gold2)}
-input:focus,select:focus,textarea:focus{border-color:var(--gold2);box-shadow:0 0 0 3px #20a45b25}
-input::placeholder,textarea::placeholder{color:#819487}
-label{font-size:13px;font-weight:650;color:#8ee5aa}
-h2{font-size:20px;margin:0 0 13px;color:var(--gold2)}
-h3{font-size:16px;color:#8ee5aa;margin:18px 0 10px}
-.view{display:none}
-.view.active{display:block;animation:fadeIn .22s ease}
-@keyframes fadeIn{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
-.measure{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.measure input{margin-top:6px}
-.primary{background:linear-gradient(135deg,#087c3b,#58dc8c);color:#041108;border:0;width:100%;margin-top:8px;font-weight:750;box-shadow:0 5px 16px #20a45b30}
-.danger{background:#552727;color:#ffd8d8;border-color:#8b4141}
-.secondary{background:#203a29;color:#c9f4d5}
-.item{border:1px solid #294b34;background:#0c150f;border-radius:12px;padding:14px;margin:10px 0}
-.item p{margin:6px 0;font-size:14px;color:#c4d3c8}
-.item strong,.item b{color:var(--gold2)}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.actions button{flex:1;min-width:85px;padding:10px 8px;font-size:13px}
-#backupPanel{border-style:dashed}
-#backupPanel small{color:#a8c2af}
-footer{text-align:center;color:#9db8a4;padding:24px 10px;font-size:12px;letter-spacing:.5px}
-@media(min-width:600px){main{padding:22px 20px 36px}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}nav{grid-template-columns:repeat(4,minmax(0,1fr))}.panel{padding:20px}}
-@media(max-width:360px){main{padding:12px 10px}.stat,.panel{padding:13px}.actions{gap:6px}.actions button{font-size:12px}}
-</style>
-<style>
-#authGate{position:fixed;inset:0;z-index:999999;background:radial-gradient(ellipse at top,#163b25,#060d09 70%);display:flex;align-items:center;justify-content:center;padding:22px}
-#authGate .authCard{width:100%;max-width:380px;background:#101b14;border:1px solid #40cd7755;border-radius:18px;padding:24px;box-shadow:0 16px 50px #0009}
-#authGate h2{color:#58dc8c;text-align:center;margin:0 0 8px}
-#authGate p{color:#c4d3c8;text-align:center;font-size:14px}
-#authGate label{display:block;margin-top:12px}
-#authGate input{letter-spacing:normal}
-#authGate button{width:100%;margin-top:12px;background:linear-gradient(135deg,#087c3b,#58dc8c);color:#041108;font-weight:800}
-#authError{color:#ff9999;min-height:22px;font-size:13px;text-align:center;margin-top:8px}
-#logoutBtn{margin-top:10px;background:#203a29;color:#c9f4d5;font-size:12px;padding:8px 14px}
-</style>
-<link rel="manifest" href="./manifest.webmanifest">
-<meta name="theme-color" content="#07110c">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="RS.Tailors">
-<link rel="apple-touch-icon" href="./icon.svg">
 </head>
 <body>
 
-<div id="authGate">
-  <form class="authCard" id="loginForm">
-    <h2>RS.Tailors</h2>
-    <p>শুধু মালিকের অ্যাকাউন্ট দিয়ে প্রবেশ করুন</p>
-    <label for="loginEmail">ইমেইল</label>
-    <input id="loginEmail" type="email" autocomplete="username" required placeholder="আপনার ইমেইল">
-    <label for="loginPassword">পাসওয়ার্ড</label>
-    <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="পাসওয়ার্ড লিখুন">
-    <div id="authError" role="alert"></div>
-    <button id="loginButton" type="submit">লগইন করুন</button>
-  </form>
-</div>
-
 <header>
-<h1><img class="brandLogo" src="./logo.svg" alt="RS.Tailors Raflqul Islam logo"><span class="brandTitle">RS.Tailors<small>Raflqul Islam</small></span></h1>
+<h1>RS.Tailors</h1>
 <p>দোকান ব্যবস্থাপনা</p>
-<button id="logoutBtn" type="button" style="display:none">লগআউট</button>
-<div id="cloudStatus" role="status" style="font-size:12px;color:#a8e6b8;margin-top:8px">অনলাইন সংযোগ প্রস্তুত হচ্ছে...</div>
 </header>
+
 <main>
 <div class="stats">
 <div class="stat"><small>মোট অর্ডার</small><strong id="totalOrders">0</strong></div>
@@ -132,13 +60,14 @@ footer{text-align:center;color:#9db8a4;padding:24px 10px;font-size:12px;letter-s
 <div class="stat"><small>জমা টাকা</small><strong id="totalPaid">৳0</strong></div>
 <div class="stat"><small>বাকি টাকা</small><strong id="totalDue">৳0</strong></div>
 </div>
+
 <nav>
 <button class="active" onclick="showTab('home',this)">হোম</button>
 <button onclick="showTab('customer',this)">নতুন কাস্টমার</button>
 <button onclick="showTab('order',this)">নতুন অর্ডার</button>
 <button onclick="showTab('list',this)">অর্ডার খুঁজুন</button>
-<button onclick="showTab('dues',this)">বাকি টাকা</button>
 </nav>
+
 <section id="home" class="view active">
 <div class="panel">
 <h2>স্বাগতম!</h2>
@@ -151,25 +80,27 @@ footer{text-align:center;color:#9db8a4;padding:24px 10px;font-size:12px;letter-s
 <div id="recent">এখনো কোনো অর্ডার নেই।</div>
 </div>
 </section>
+
 <section id="customer" class="view">
 <div class="panel">
 <h2>নতুন কাস্টমার</h2>
-<label>আগের কাস্টমার খুঁজুন (নাম/মোবাইল)</label>
-<input id="oldCustomerSearch" placeholder="নাম বা মোবাইল লিখুন" oninput="searchOldCustomers()">
-<div id="oldCustomerResults"></div>
 <label>কাস্টমারের নাম</label>
 <input id="cName" placeholder="নাম লিখুন">
 <label>মোবাইল নম্বর</label>
 <input id="cPhone" type="tel" placeholder="01XXXXXXXXX">
 <label>ঠিকানা / নোট</label>
 <textarea id="cNote" placeholder="ঠিকানা বা অন্য তথ্য"></textarea>
-<h3>শার্টের মাপ (ইঞ্চি)</h3>
-<div id="shirtFields" class="measure"></div>
-<h3>প্যান্টের মাপ (ইঞ্চি)</h3>
-<div id="pantFields" class="measure"></div>
+
+<h3>কাস্টমারের পোশাকভিত্তিক মাপ (ইঞ্চি)</h3>
+<p>যে পোশাকের মাপ নেবেন, সেটি নির্বাচন করে মাপ লিখুন। অন্য পোশাকের মাপও পরে যোগ করতে পারবেন।</p>
+<label>পোশাক নির্বাচন</label>
+<select id="cMeasureType" onchange="renderCustomerMeasureFields()"></select>
+<div id="customerMeasureFields" class="measure"></div>
+
 <button class="primary" onclick="saveCustomer()">কাস্টমার সংরক্ষণ</button>
 </div>
 </section>
+
 <section id="order" class="view">
 <div class="panel">
 <h2>নতুন অর্ডার</h2>
@@ -177,8 +108,20 @@ footer{text-align:center;color:#9db8a4;padding:24px 10px;font-size:12px;letter-s
 <select id="oCustomer"><option value="">কাস্টমার নির্বাচন করুন</option></select>
 <label>পোশাকের ধরন</label>
 <select id="oType">
-<option>শার্ট</option><option>প্যান্ট</option><option>পাঞ্জাবি</option><option>পায়জামা</option><option>অন্যান্য</option>
+<option>শার্ট</option>
+<option>প্যান্ট</option>
+<option>পাঞ্জাবি</option>
+<option>পায়জামা</option>
+<option>থ্রি-পিস</option>
+<option>বোরকা</option>
+<option>ইস্কাট</option>
+<option>গোল জামা</option>
 </select>
+<div class="panel" style="background:#f7f7f7">
+<h3>এই অর্ডারের পোশাকের মাপ (ইঞ্চি)</h3>
+<div id="orderMeasureFields" class="measure"></div>
+<p id="measureHint">কাস্টমার ও পোশাক নির্বাচন করলে সংরক্ষিত মাপ এখানে দেখা যাবে।</p>
+</div>
 <label>অর্ডারের বিবরণ</label>
 <textarea id="oNote" placeholder="কাপড়, ডিজাইন বা বিশেষ নির্দেশনা"></textarea>
 <label>অর্ডারের তারিখ</label>
@@ -192,6 +135,7 @@ footer{text-align:center;color:#9db8a4;padding:24px 10px;font-size:12px;letter-s
 <button class="primary" onclick="saveOrder()">অর্ডার সংরক্ষণ</button>
 </div>
 </section>
+
 <section id="list" class="view">
 <div class="panel">
 <h2>অর্ডার খুঁজুন</h2>
@@ -199,124 +143,115 @@ footer{text-align:center;color:#9db8a4;padding:24px 10px;font-size:12px;letter-s
 <div id="orders"></div>
 </div>
 </section>
-<section id="dues" class="view">
-<div class="panel">
-<h2>কাস্টমারের বাকি টাকা</h2>
-<p>একজন কাস্টমারের সব অর্ডারের বাকি একসঙ্গে দেখুন এবং জমা নিন।</p>
-<input id="dueSearch" placeholder="কাস্টমারের নাম বা মোবাইল লিখুন" oninput="renderDues()">
-<div id="dueCustomers"></div>
-</div>
-</section>
-
-<section class="panel" id="backupPanel">
-<h2>ডাটা Backup ও Restore</h2>
-<p>আপনার কাস্টমার ও অর্ডারের হিসাব JSON ফাইলে সংরক্ষণ করুন। পরে সেই ফাইল দিয়ে তথ্য ফিরিয়ে আনতে পারবেন।</p>
-<button class="primary" onclick="exportBackup()">Backup ডাউনলোড করুন</button>
-<label for="backupFile">Backup ফাইল থেকে তথ্য ফিরিয়ে আনুন</label>
-<input id="backupFile" type="file" accept=".json,application/json">
-<button class="secondary" onclick="importBackup()">Restore করুন</button>
-<p><small>সতর্কতা: Restore করলে বর্তমান অ্যাপের তথ্য Backup ফাইলের তথ্য দিয়ে প্রতিস্থাপিত হবে।</small></p>
-</section>
 
 <footer>RS.Tailors | Rafiqul Islam</footer>
 </main>
+
 <script>
 const $=id=>document.getElementById(id);
 let customers=JSON.parse(localStorage.getItem('rst_customers')||'[]');
 let orders=JSON.parse(localStorage.getItem('rst_orders')||'[]');
-const shirt=['বুক','পেট','কোমর','কাঁধ','হাতা','জামার লম্বা','গলা','কাফ'];
-const pant=['কোমর','হিপ','থাই','হাঁটু','পায়ের মুখ','প্যান্টের লম্বা'];
-function makeFields(id,fields,prefix){
-$(id).innerHTML=fields.map((f,i)=>`<div><label>${f}</label><input type="number" step="0.25" id="${prefix}${i}" placeholder="ইঞ্চি"></div>`).join('');
+
+const garmentMeasures={
+'শার্ট':['লম্বা','বুক','পেট','কোমর','কাঁধ','হাতা','গলা','কাফ'],
+'প্যান্ট':['কোমর','হিপ','থাই','হাঁটু','পায়ের মুখ','লম্বা'],
+'থ্রি-পিস':['কামিজ লম্বা','বুক','কোমর','হিপ','কাঁধ','হাতা','গলা','সালোয়ার কোমর','সালোয়ার লম্বা','ওড়না'],
+'পাঞ্জাবি':['লম্বা','বুক','পেট','কোমর','কাঁধ','হাতা','গলা','কাফ'],
+'পায়জামা':['কোমর','হিপ','থাই','পায়ের মুখ','লম্বা'],
+'বোরকা':['লম্বা','বুক','কোমর','হিপ','কাঁধ','হাতা','গলা','ঘের'],
+'ইস্কাট':['লম্বা','বুক','কোমর','হিপ','কাঁধ','হাতা','গলা','ঘের'],
+'গোল জামা':['লম্বা','বুক','কোমর','হিপ','কাঁধ','হাতা','গলা','ঘের']
+};
+function makeMeasureInputs(containerId,type,values={},prefix='m'){
+ const fields=garmentMeasures[type]||[];
+ $(containerId).innerHTML=fields.map((field,i)=>'<div class="measure-card"><label>'+field+'</label><input type="number" step="0.25" min="0" data-measure="'+esc(field)+'" id="'+prefix+i+'" value="'+esc(values[field]||'')+'" placeholder="ইঞ্চি"></div>').join('');
 }
-makeFields('shirtFields',shirt,'s');
-makeFields('pantFields',pant,'p');
+function readMeasureInputs(containerId){
+ const result={};
+ $(containerId).querySelectorAll('[data-measure]').forEach(input=>{if(input.value!=='')result[input.dataset.measure]=input.value;});
+ return result;
+}
+function renderCustomerMeasureFields(){
+ const type=$('cMeasureType').value;
+ const customer=customers.find(c=>c.id===Number($('editCustomerId')?.value));
+ makeMeasureInputs('customerMeasureFields',type,customer?.measurements?.[type]||{},'cm');
+}
+$('cMeasureType').innerHTML=Object.keys(garmentMeasures).map(t=>'<option>'+t+'</option>').join('');
+renderCustomerMeasureFields();
+
 function save(){
 localStorage.setItem('rst_customers',JSON.stringify(customers));
 localStorage.setItem('rst_orders',JSON.stringify(orders));
-window.dispatchEvent(new Event('rs-tailors-data-changed'));
 }
-window.getAppData=()=>({customers,orders});
-window.loadCloudData=(data)=>{
-customers=Array.isArray(data.customers)?data.customers:[];
-orders=Array.isArray(data.orders)?data.orders:[];
-save();
-update();
-};
+
 function showTab(id,btn){
 document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
 $(id).classList.add('active');
 document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
 if(btn)btn.classList.add('active');
-if(id==='order')fillCustomers();
+if(id==='order'){fillCustomers();loadOrderMeasures();}
 if(id==='list')renderOrders();
-if(id==='dues')renderDues();
-if(id==='customer')searchOldCustomers();
 }
-function getMeasures(){
-let result={shirt:{},pant:{}};
-shirt.forEach((f,i)=>result.shirt[f]=$('s'+i).value);
-pant.forEach((f,i)=>result.pant[f]=$('p'+i).value);
-return result;
-}
+
+
+
 function saveCustomer(){
 let name=$('cName').value.trim();
 let phone=$('cPhone').value.trim();
 if(!name||!phone){alert('নাম ও মোবাইল নম্বর দিন');return}
-let existing=customers.find(c=>c.id===currentCustomerId)||customers.find(c=>c.phone===phone);
+const existing=customers.find(c=>c.phone===phone);
+const measurements=existing?.measurements||{};
+measurements[$('cMeasureType').value]=readMeasureInputs('customerMeasureFields');
 if(existing){
-if(existing.phone!==phone&&!confirm('এই নামে/নম্বরে আগের কাস্টমার আছে। তার তথ্য আপডেট করবেন?'))return;
-Object.assign(existing,{name,phone,note:$('cNote').value,measures:getMeasures()});
+ existing.name=name;existing.note=$('cNote').value;existing.measurements=measurements;
 }else{
-customers.push({id:Date.now(),name,phone,note:$('cNote').value,measures:getMeasures()});
+ customers.push({id:Date.now(),name,phone,note:$('cNote').value,measurements});
 }
-currentCustomerId=null;
 save();
-['cName','cPhone','cNote','oldCustomerSearch'].forEach(id=>$(id).value='');
-[...shirt.map((_,i)=>'s'+i),...pant.map((_,i)=>'p'+i)].forEach(id=>$(id).value='');
-$('oldCustomerResults').innerHTML='';
+['cName','cPhone','cNote'].forEach(id=>$(id).value='');
+$('customerMeasureFields').innerHTML='';renderCustomerMeasureFields();
 update();
-alert(existing?'পুরোনো কাস্টমারের তথ্য আপডেট হয়েছে':'কাস্টমার সংরক্ষণ হয়েছে');
+alert('কাস্টমার সংরক্ষণ হয়েছে');
 showTab('home');
 }
-let currentCustomerId=null;
-function searchOldCustomers(){
-const el=$('oldCustomerSearch');if(!el)return;
-const q=el.value.toLowerCase().trim();
-const found=q?customers.filter(c=>c.name.toLowerCase().includes(q)||c.phone.includes(q)):[];
-$('oldCustomerResults').innerHTML=found.length?found.map(c=>`<div class="item"><b>${esc(c.name)}</b><p>মোবাইল: ${esc(c.phone)}</p><button class="secondary" onclick="loadOldCustomer(${c.id})">এই কাস্টমারের তথ্য ব্যবহার করুন</button></div>`).join(''):(q?'কোনো পুরোনো কাস্টমার পাওয়া যায়নি।':'');
-}
-function loadOldCustomer(id){
-const c=customers.find(x=>x.id===id);if(!c)return;
-currentCustomerId=id;
-$('cName').value=c.name;$('cPhone').value=c.phone;$('cNote').value=c.note||'';
-shirt.forEach((f,i)=>$('s'+i).value=c.measures?.shirt?.[f]||'');
-pant.forEach((f,i)=>$('p'+i).value=c.measures?.pant?.[f]||'');
-alert('পুরোনো কাস্টমারের তথ্য ও মাপ চলে এসেছে। প্রয়োজন হলে পরিবর্তন করে সংরক্ষণ করুন।');
-}
+
 function fillCustomers(){
-$('oCustomer').innerHTML='<option value="">কাস্টমার নির্বাচন করুন</option>'+customers.map(c=>`<option value="${c.id}">${esc(c.name)} - ${esc(c.phone)}</option>`).join('');
+$('oCustomer').innerHTML='<option value="">কাস্টমার নির্বাচন করুন</option>'+
+customers.map(c=>`<option value="${c.id}">${esc(c.name)} - ${esc(c.phone)}</option>`).join('');
 }
+
 function saveOrder(){
 let cid=Number($('oCustomer').value);
 let customer=customers.find(c=>c.id===cid);
 let bill=Number($('oBill').value);
 let paid=Number($('oPaid').value);
 if(!customer){alert('কাস্টমার নির্বাচন করুন');return}
-if(bill<=0||paid<0||paid>bill){alert('বিল ও অগ্রিমের টাকা সঠিকভাবে দিন');return}
-orders.push({id:Date.now(),cid,name:customer.name,phone:customer.phone,type:$('oType').value,note:$('oNote').value,date:$('oDate').value,delivery:$('oDelivery').value,bill,paid,due:bill-paid});
+if(!bill||bill<0||paid<0||paid>bill){alert('বিল ও অগ্রিমের টাকা সঠিকভাবে দিন');return}
+orders.push({
+id:Date.now(),cid,name:customer.name,phone:customer.phone,
+type:$('oType').value,measurements:readMeasureInputs('orderMeasureFields'),note:$('oNote').value,
+date:$('oDate').value,delivery:$('oDelivery').value,
+bill,paid,due:bill-paid
+});
 save();
 ['oNote','oDate','oDelivery','oBill','oPaid'].forEach(id=>$(id).value='');
 update();
 alert('অর্ডার সংরক্ষণ হয়েছে');
 showTab('home');
 }
+
 function esc(s){
-return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+return String(s??'').replace(/[&<>"']/g,c=>({
+'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
 }
+
 function renderOrders(){
 let q=$('search').value.toLowerCase().trim();
-let found=orders.filter(o=>o.name.toLowerCase().includes(q)||o.phone.includes(q)).reverse();
+let found=orders.filter(o=>
+o.name.toLowerCase().includes(q)||o.phone.includes(q)
+).reverse();
+
 $('orders').innerHTML=found.length?found.map(o=>`
 <div class="item">
 <strong>${esc(o.name)}</strong>
@@ -325,229 +260,52 @@ $('orders').innerHTML=found.length?found.map(o=>`
 <p>অর্ডার: ${esc(o.date||'নেই')} | ডেলিভারি: ${esc(o.delivery||'নেই')}</p>
 <p>মোট বিল: ৳${o.bill} | জমা: ৳${o.paid} | বাকি: ৳${o.due}</p>
 <p>${esc(o.note)}</p>
+<div class="measure-view"><b>পোশাকের মাপ (ইঞ্চি)</b><div>${Object.entries(o.measurements||{}).map(([k,v])=>'<span>'+esc(k)+': '+esc(v)+'″</span>').join('')||'এই অর্ডারে মাপ সংরক্ষিত নেই'}</div></div>
 <div class="actions">
 <button onclick="sms(${o.id})">SMS</button>
 <button class="secondary" onclick="addPayment(${o.id})">জমা নিন</button>
 <button class="danger" onclick="deleteOrder(${o.id})">মুছুন</button>
-</div></div>`).join(''):'কোনো অর্ডার পাওয়া যায়নি।';
+</div>
+</div>`).join(''):'কোনো অর্ডার পাওয়া যায়নি।';
 }
+
 function sms(id){
 let o=orders.find(x=>x.id===id);
 if(!o)return;
 let msg=`প্রিয় ${o.name}, আপনার ${o.type} অর্ডারের বাকি টাকা ৳${o.due}। ধন্যবাদ - RS.Tailors`;
 location.href='sms:'+o.phone+'?body='+encodeURIComponent(msg);
 }
-function recordPayment(order,amount){
-order.paid=Number(order.paid||0)+amount;
-order.due=Math.max(0,Number(order.bill||0)-order.paid);
-if(!Array.isArray(order.payments))order.payments=[];
-order.payments.push({amount,date:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)});
-}
+
 function addPayment(id){
 let o=orders.find(x=>x.id===id);
-if(!o||o.due<=0){alert('এই অর্ডারে কোনো বাকি নেই।');return}
+if(!o)return;
 let amount=Number(prompt('কত টাকা জমা নিয়েছেন?',o.due));
-if(!amount||amount<=0||amount>o.due){if(amount>o.due)alert('বাকি টাকার চেয়ে বেশি জমা নেওয়া যাবে না।');return}
-recordPayment(o,amount);
+if(!amount||amount<=0||amount>o.due)return;
+o.paid+=amount;
+o.due=o.bill-o.paid;
 save();update();
-alert('টাকা জমা হয়েছে।');
 }
-function renderDues(){
-const el=$('dueCustomers');if(!el)return;
-const q=($('dueSearch')?.value||'').toLowerCase().trim();
-const groups=new Map();
-orders.forEach(o=>{
-if(Number(o.due||0)<=0)return;
-const key=String(o.cid||o.phone);
-if(!groups.has(key))groups.set(key,{name:o.name,phone:o.phone,orders:[],due:0});
-const g=groups.get(key);g.orders.push(o);g.due+=Number(o.due||0);
-});
-const found=[...groups.values()].filter(g=>g.name.toLowerCase().includes(q)||String(g.phone).includes(q));
-el.innerHTML=found.length?found.map(g=>{
-const ids=g.orders.map(o=>o.id).join(',');
-return `<div class="item"><strong>${esc(g.name)}</strong><p>মোবাইল: ${esc(g.phone)}</p><p>বাকি অর্ডার: ${g.orders.length}টি</p><p>মোট বাকি: <b>৳${g.due}</b></p><button class="primary" onclick="collectCustomerDue('${esc(g.phone)}','${esc(g.name)}')">এই কাস্টমারের টাকা জমা নিন</button><details><summary>জমার ইতিহাস ও অর্ডার দেখুন</summary>${g.orders.map(o=>`<p>${esc(o.type)} — বাকি ৳${o.due}</p>${(o.payments||[]).map(p=>`<small>জমা: ৳${p.amount} | তারিখ: ${esc(p.date||'তারিখ নেই')}</small><br>`).join('')}`).join('')}</details></div>`;
-}).join(''):'কোনো বাকি পাওয়া যায়নি।';
-}
-function collectCustomerDue(phone,name){
-const list=orders.filter(o=>o.phone===phone&&Number(o.due||0)>0).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
-const total=list.reduce((sum,o)=>sum+Number(o.due||0),0);
-if(!total)return;
-const amount=Number(prompt(name+' — মোট বাকি ৳'+total+'। কত টাকা জমা নিয়েছেন?',total));
-if(!amount||amount<=0||amount>total){if(amount>total)alert('মোট বাকি টাকার চেয়ে বেশি দেওয়া যাবে না।');return}
-let remaining=amount;
-for(const o of list){
-if(remaining<=0)break;
-const part=Math.min(Number(o.due),remaining);
-recordPayment(o,part);remaining-=part;
-}
-save();update();renderDues();
-alert('৳'+amount+' জমা হয়েছে। পুরোনো অর্ডারের বাকি থেকে ধারাবাহিকভাবে সমন্বয় করা হয়েছে।');
-}
+
 function deleteOrder(id){
 if(!confirm('এই অর্ডারটি মুছতে চান?'))return;
 orders=orders.filter(o=>o.id!==id);
 save();update();
 }
+
 function update(){
 $('totalOrders').textContent=orders.length;
 $('totalBill').textContent='৳'+orders.reduce((a,o)=>a+o.bill,0);
 $('totalPaid').textContent='৳'+orders.reduce((a,o)=>a+o.paid,0);
 $('totalDue').textContent='৳'+orders.reduce((a,o)=>a+o.due,0);
-$('recent').innerHTML=orders.length?orders.slice(-3).reverse().map(o=>`<div class="item"><b>${esc(o.name)}</b><p>${esc(o.type)} | বাকি ৳${o.due}</p></div>`).join(''):'এখনো কোনো অর্ডার নেই।';
+$('recent').innerHTML=orders.length?
+orders.slice(-3).reverse().map(o=>`<div class="item"><b>${esc(o.name)}</b><p>${esc(o.type)} | বাকি ৳${o.due}</p></div>`).join(''):'এখনো কোনো অর্ডার নেই।';
 fillCustomers();
 renderOrders();
-renderDues();
 }
+
 $('oDate').value=new Date().toISOString().slice(0,10);
+loadOrderMeasures();
 update();
-
-function exportBackup(){
-const data={app:'RS.Tailors',version:1,exportedAt:new Date().toISOString(),customers,orders};
-const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
-const url=URL.createObjectURL(blob);
-const a=document.createElement('a');
-a.href=url;
-a.download='RS-Tailors-Backup-'+new Date().toISOString().slice(0,10)+'.json';
-document.body.appendChild(a);a.click();a.remove();
-URL.revokeObjectURL(url);
-}
-function importBackup(){
-const file=$('backupFile').files[0];
-if(!file){alert('আগে একটি Backup JSON ফাইল নির্বাচন করুন');return}
-if(!confirm('বর্তমান কাস্টমার ও অর্ডারের তথ্য Backup ফাইলের তথ্য দিয়ে প্রতিস্থাপন হবে। আগে বর্তমান তথ্যের Backup আছে কি?'))return;
-const reader=new FileReader();
-reader.onload=()=>{
-try{
-const data=JSON.parse(reader.result);
-if(!data||data.app!=='RS.Tailors'||!Array.isArray(data.customers)||!Array.isArray(data.orders))throw new Error('invalid');
-if(!confirm('ফাইলে '+data.customers.length+' জন কাস্টমার এবং '+data.orders.length+'টি অর্ডার পাওয়া গেছে। Restore করবেন?'))return;
-customers=data.customers;orders=data.orders;save();update();alert('তথ্য সফলভাবে Restore হয়েছে।');
-}catch(e){alert('ফাইলটি সঠিক RS.Tailors Backup নয়।')}
-};
-reader.onerror=()=>alert('ফাইল পড়া যায়নি। আবার চেষ্টা করুন।');
-reader.readAsText(file);
-}
-
 </script>
-
-<script>
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
-</script>
-<script type="module">
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-const SUPABASE_URL='https://xgvwsrvitzbpdzmoovda.supabase.co';
-const SUPABASE_KEY='sb_publishable_qE8IKfUUUc8slit20lLL_Q_Vee_Qcvq';
-const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-const gate=document.getElementById('authGate');
-const form=document.getElementById('loginForm');
-const button=document.getElementById('loginButton');
-const errorBox=document.getElementById('authError');
-const logout=document.getElementById('logoutBtn');
-const cloudStatus=document.getElementById('cloudStatus');
-let ready=false, activeUserId=null, syncTimer=null, syncQueue=Promise.resolve();
-function showApp(signedIn){
- gate.style.display=signedIn?'none':'flex';
- logout.style.display=signedIn?'inline-block':'none';
-}
-function status(message,isError=false){
- cloudStatus.textContent=message;
- cloudStatus.style.color=isError?'#ff9999':'#a8e6b8';
-}
-async function saveToCloud(){
- if(!ready||!activeUserId)return;
- const data=window.getAppData();
- syncQueue=syncQueue.catch(()=>{}).then(async()=>{
-  const {error}=await supabase.from('rs_tailors_backup').upsert({
-   user_id:activeUserId,
-   customers:data.customers,
-   orders:data.orders,
-   updated_at:new Date().toISOString()
-  },{onConflict:'user_id'});
-  if(error)throw error;
- });
- try{
-  await syncQueue;
-  status('☁️ অনলাইনে সংরক্ষিত');
- }catch(error){
-  console.error('Cloud save failed:',error);
-  status('ইন্টারনেট/সিঙ্ক সমস্যা — Backup রাখুন',true);
- }
-}
-function scheduleCloudSave(){
- if(!ready)return;
- clearTimeout(syncTimer);
- syncTimer=setTimeout(saveToCloud,800);
-}
-async function syncUser(user){
- if(!user||activeUserId===user.id&&ready)return;
- ready=false;
- activeUserId=user.id;
- status('☁️ তথ্য মিলিয়ে দেখা হচ্ছে...');
- try{
-  const {data:remote,error}=await supabase.from('rs_tailors_backup')
-   .select('customers,orders').eq('user_id',user.id).maybeSingle();
-  if(error)throw error;
-  if(remote){
-   window.loadCloudData(remote);
-  }else{
-   const local=window.getAppData();
-   const {error:uploadError}=await supabase.from('rs_tailors_backup').upsert({
-    user_id:user.id,customers:local.customers,orders:local.orders,updated_at:new Date().toISOString()
-   },{onConflict:'user_id'});
-   if(uploadError)throw uploadError;
-  }
-  ready=true;
-  status('☁️ অনলাইনে সংরক্ষিত');
- }catch(error){
-  console.error('Initial cloud sync failed:',error);
-  status('সিঙ্ক হয়নি — আপনার ফোনের তথ্য অক্ষত আছে; Backup রাখুন',true);
- }
-}
-window.addEventListener('rs-tailors-data-changed',scheduleCloudSave);
-try{
- const {data:{session},error}=await supabase.auth.getSession();
- if(error)throw error;
- showApp(!!session);
- if(session)await syncUser(session.user);
- else status('লগইন করলে অনলাইন সিঙ্ক চালু হবে');
-}catch(e){
- errorBox.textContent='সংযোগ করা যাচ্ছে না। ইন্টারনেট চালু করে আবার চেষ্টা করুন।';
- status('সংযোগ করা যাচ্ছে না',true);
-}
-supabase.auth.onAuthStateChange((event,session)=>{
- showApp(!!session);
- if(session){
-  if(event==='SIGNED_IN'||event==='INITIAL_SESSION')setTimeout(()=>syncUser(session.user),0);
- }else{
-  ready=false;activeUserId=null;status('লগইন করলে অনলাইন সিঙ্ক চালু হবে');
- }
-});
-form.addEventListener('submit',async(event)=>{
- event.preventDefault();
- errorBox.textContent='';
- button.disabled=true;
- button.textContent='প্রবেশ করা হচ্ছে...';
- try{
-  const {error}=await supabase.auth.signInWithPassword({
-   email:document.getElementById('loginEmail').value.trim(),
-   password:document.getElementById('loginPassword').value
-  });
-  if(error)throw error;
-  document.getElementById('loginPassword').value='';
- }catch(e){
-  errorBox.textContent='ইমেইল বা পাসওয়ার্ড সঠিক নয়, অথবা ইন্টারনেট সংযোগে সমস্যা হয়েছে।';
- }finally{
-  button.disabled=false;
-  button.textContent='লগইন করুন';
- }
-});
-logout.addEventListener('click',async()=>{
- logout.disabled=true;
- const {error}=await supabase.auth.signOut();
- if(error)alert('লগআউট করা যায়নি। আবার চেষ্টা করুন।');
- logout.disabled=false;
-});
-</script>
-
 </body>
 </html>
