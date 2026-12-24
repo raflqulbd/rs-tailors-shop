@@ -548,7 +548,7 @@ function renderDueCustomers(){
   '<p>মোবাইল: '+esc(x.customer.phone)+'</p>'+
   '<p>আগের বাকি: ৳'+x.oldDue+'</p>'+
   '<p>বর্তমান অর্ডারের বাকি: ৳'+x.orderDue+'</p>'+
-  '<p><strong>মোট পাওনা: ৳'+x.total+'</strong></p><button class="secondary" onclick="addCustomerPayment('+x.customer.id+')">টাকা জমা নিন</button></div>'
+  '<p><strong>মোট পাওনা: ৳'+x.total+'</strong></p><div class="actions"><button onclick="smsCustomer('+x.customer.id+')">SMS তাগাদা পাঠান</button><button class="secondary" onclick="addCustomerPayment('+x.customer.id+')">টাকা জমা নিন</button></div></div>'
  ).join(''):(q?'<p>এই নামে বা নম্বরে কোনো বাকি কাস্টমার পাওয়া যায়নি।</p>':'<p>আলহামদুলিল্লাহ, এখন কারও টাকা বাকি নেই।</p>');
 }
 function printDocument(title,body){
@@ -582,6 +582,21 @@ function renderReports(){
  $('reportResults').innerHTML='<div class="item"><p>অর্ডার: <b>'+os.length+'টি</b></p><p>মোট বিল: <b>৳'+bill+'</b></p><p>অর্ডারের জমা: <b>৳'+orderAdvance+'</b></p><p>নির্বাচিত সময়ে জমার লেনদেন: <b>৳'+extraPayments+'</b></p><p>নির্বাচিত অর্ডারের বর্তমান বাকি: <b>৳'+due+'</b></p><p class="muted">নোট: অর্ডারের জমা ও লেনদেনের টাকা আলাদা দেখানো হয়েছে; একসঙ্গে যোগ করলে একই টাকা দ্বিগুণ গণনা হতে পারে।</p></div><h3>অর্ডার তালিকা</h3>'+os.map(o=>'<div class="item">'+esc(o.name)+' — '+esc(o.date||'')+' — বিল ৳'+Number(o.bill||0)+' — জমা ৳'+Number(o.paid||0)+' — বাকি ৳'+Number(o.due||0)+'</div>').join('');
 }
 function printReport(){renderReports();printDocument('দোকানের হিসাব রিপোর্ট',$('reportResults').innerHTML);}
+function smsCustomer(cid){
+ const c=customers.find(x=>x.id===cid);
+ if(!c)return;
+ const list=orders.filter(o=>o.cid===cid);
+ const totalDue=(Number(c.previousDue)||0)+list.reduce((sum,o)=>sum+Math.max(0,Number(o.due)||0),0);
+ if(totalDue<=0){alert('এই কাস্টমারের কোনো বাকি নেই');return;}
+ const phone=String(c.phone||'').trim();
+ if(!phone){alert('এই কাস্টমারের মোবাইল নম্বর সংরক্ষিত নেই');return;}
+ const msg=`আসসালামু আলাইকুম ${c.name} সাহেব।
+
+RS.Tailors থেকে আপনার অর্ডারটি সম্পন্ন করার জন্য ধন্যবাদ। আপনার অর্ডারের মোট বকেয়া রয়েছে ৳${totalDue}। আপনার অডার টি নেয়ার সময় বকেয়া পরিশোধ করার অনুরোধ রইল।
+
+( Raflqul Islam )`;
+ location.href='sms:'+phone+'?body='+encodeURIComponent(msg);
+}
 function sms(id){
 const o=orders.find(x=>x.id===id);
 if(!o)return;
