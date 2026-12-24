@@ -68,6 +68,7 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 <button onclick="showTab('customer',this)">নতুন কাস্টমার</button>
 <button onclick="showTab('order',this)">নতুন অর্ডার</button>
 <button onclick="showTab('list',this)">অর্ডার খুঁজুন</button>
+<button onclick="showTab('work',this)">কাপড় তৈরির তালিকা</button>
 </nav>
 
 <section id="home" class="view active">
@@ -151,6 +152,14 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 <div id="orders"></div>
 </div>
 </section>
+<section id="work" class="view">
+<div class="panel">
+<h2>কাপড় তৈরির তালিকা</h2>
+<p>অর্ডার অনুযায়ী কাস্টমারের নাম, পোশাকের মাপ, পিস ও ডেলিভারির তারিখ দেখে কাপড় তৈরি করতে পারবেন।</p>
+<input id="workSearch" placeholder="কাস্টমারের নাম, মোবাইল বা পোশাক লিখুন" oninput="renderWorkOrders()">
+<div id="workOrders"></div>
+</div>
+</section>
 
 <section id="dues" class="view"><div class="panel"><h2>যাদের টাকা বাকি আছে</h2><p>শুধু যেসব কাস্টমারের টাকা এখনো পাওনা আছে, তাদের তালিকা এখানে দেখা যাবে।</p><div id="dueCustomers"></div></div></section>
 <section id="paid" class="view"><div class="panel"><h2>যেসব কাস্টমার টাকা জমা দিয়েছেন</h2><p>প্রতিটি কাস্টমারের অর্ডারে মোট কত টাকা জমা হয়েছে, এখানে দেখা যাবে।</p><div id="paidCustomers"></div></div></section>
@@ -210,6 +219,7 @@ document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'))
 if(btn)btn.classList.add('active');
 if(id==='order'){fillCustomers();loadOrderMeasures();}
 if(id==='list')renderOrders();
+if(id==='work')renderWorkOrders();
 if(id==='dues')renderDueCustomers();
 if(id==='paid')renderPaidCustomers();
 }
@@ -309,6 +319,37 @@ $('orders').innerHTML=foundCustomers.length?foundCustomers.map(c=>{
  </details>`;
 }).join(''):'কোনো কাস্টমার পাওয়া যায়নি।';
 }
+function renderWorkOrders(){
+ const q=($('workSearch')?.value||'').toLowerCase().trim();
+ const sorted=orders.slice().sort((a,b)=>{
+  if(!a.delivery&&!b.delivery)return 0;
+  if(!a.delivery)return 1;
+  if(!b.delivery)return -1;
+  return a.delivery.localeCompare(b.delivery);
+ });
+ const found=sorted.filter(o=>{
+  const c=customers.find(x=>x.id===o.cid);
+  const hay=[o.name,o.phone,o.type,c?.name,c?.phone].join(' ').toLowerCase();
+  return hay.includes(q);
+ });
+ $('workOrders').innerHTML=found.length?found.map(o=>{
+  const c=customers.find(x=>x.id===o.cid);
+  const measures=Object.entries(o.measurements||{});
+  return '<div class="item">'+
+   '<h3 style="margin:0 0 8px">'+esc(o.type)+' — '+(Number(o.qty)||1)+' পিস</h3>'+
+   '<p><strong>কাস্টমার:</strong> '+esc(c?.name||o.name||'নেই')+'</p>'+
+   '<p><strong>মোবাইল:</strong> '+esc(c?.phone||o.phone||'নেই')+'</p>'+
+   '<p><strong>অর্ডারের তারিখ:</strong> '+esc(o.date||'নেই')+'</p>'+
+   '<p><strong>ডেলিভারির তারিখ:</strong> '+esc(o.delivery||'তারিখ দেওয়া হয়নি')+'</p>'+
+   '<p><strong>অর্ডারের বিবরণ:</strong> '+esc(o.note||'কোনো বিশেষ নির্দেশনা নেই')+'</p>'+
+   '<div class="measure-view"><b>কাপড় তৈরির মাপ (ইঞ্চি)</b><div>'+
+   (measures.length?measures.map(([k,v])=>'<span><b>'+esc(k)+':</b> '+esc(v)+'″</span>').join(''):'এই অর্ডারে মাপ সংরক্ষিত নেই')+
+   '</div></div>'+
+   '<p><strong>বিল:</strong> ৳'+Number(o.bill||0)+' | <strong>জমা:</strong> ৳'+Number(o.paid||0)+' | <strong>বাকি:</strong> ৳'+Number(o.due||0)+'</p>'+
+  '</div>';
+ }).join(''):'<p>এখনো কোনো অর্ডার পাওয়া যায়নি।</p>';
+}
+
 function renderPaidCustomers(){
  const payers=customers.map(c=>{
   const list=orders.filter(o=>o.cid===c.id);
