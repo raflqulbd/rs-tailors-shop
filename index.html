@@ -137,7 +137,8 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 <label>মোট বিল (টাকা)</label>
 <input id="oBill" type="number" min="0" placeholder="0">
 <label>অগ্রিম জমা (টাকা)</label>
-<input id="oPaid" type="number" min="0" placeholder="0">
+<input id="oPaid" type="number" min="0" placeholder="0" oninput="updateOrderDue()">
+<div class="item" style="background:#f2f7f4"><strong>মোট বাকি (টাকা)</strong><p id="oDuePreview" style="font-size:22px;font-weight:bold;margin:8px 0 0">৳0</p></div>
 <button class="primary" onclick="saveOrder()">অর্ডার সংরক্ষণ</button>
 </div>
 </section>
@@ -249,6 +250,13 @@ function loadOrderMeasures(){
 $('oCustomer').addEventListener('change',loadOrderMeasures);
 $('oType').addEventListener('change',loadOrderMeasures);
 
+function updateOrderDue(){
+ const bill=Math.max(0,Number($('oBill').value)||0);
+ const paid=Math.max(0,Number($('oPaid').value)||0);
+ $('oDuePreview').textContent='৳'+Math.max(0,bill-paid);
+}
+$('oBill').addEventListener('input',updateOrderDue);
+
 function saveOrder(){
 let cid=Number($('oCustomer').value);
 let customer=customers.find(c=>c.id===cid);
@@ -263,7 +271,7 @@ date:$('oDate').value,delivery:$('oDelivery').value,
 bill,paid,due:bill-paid
 });
 save();
-['oNote','oDate','oDelivery','oBill','oPaid'].forEach(id=>$(id).value='');$('oQty').value=1;
+['oNote','oDate','oDelivery','oBill','oPaid'].forEach(id=>$(id).value='');$('oQty').value=1;updateOrderDue();
 update();
 alert('অর্ডার সংরক্ষণ হয়েছে');
 showTab('home');
