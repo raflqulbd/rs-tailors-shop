@@ -585,8 +585,15 @@ function printReport(){renderReports();printDocument('দোকানের হ�
 function sms(id){
 let o=orders.find(x=>x.id===id);
 if(!o)return;
-let garmentNames=getOrderItems(o).map(it=>it.type+' '+(Number(it.qty)||1)+' পিস').join(' ও ');
-let msg=`প্রিয় ${o.name}, আপনার ${garmentNames} অর্ডারের বাকি টাকা ৳${o.due}। ধন্যবাদ - RS.Tailors`;
+let msg=`আসসালামু আলাইকুম ${o.name} সাহেব।
+
+RS.Tailors থেকে আপনার অর্ডারটি সম্পন্ন করার জন্য ধন্যবাদ। আপনার অর্ডারের মোট বকেয়া রয়েছে ৳${o.due}।
+
+আপনার অর্ডারটি গ্রহণের সময় অনুগ্রহ করে বকেয়া টাকা পরিশোধ করার জন্য অনুরোধ রইল।
+
+শুভেচ্ছান্তে,
+Rafiqul Islam
+RS.Tailors`;
 location.href='sms:'+o.phone+'?body='+encodeURIComponent(msg);
 }
 
