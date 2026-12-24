@@ -72,6 +72,7 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 <button onclick="showTab('order',this)">নতুন অর্ডার</button>
 <button onclick="showTab('list',this)">অর্ডার খুঁজুন</button>
 <button onclick="showTab('work',this)">কাপড় তৈরির তালিকা</button>
+<button onclick="showTab('backup',this)">ব্যাকআপ</button>
 </nav>
 
 <section id="home" class="view active">
@@ -153,6 +154,19 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 
 <section id="dues" class="view"><div class="panel"><h2>যাদের টাকা বাকি আছে</h2><p>শুধু যেসব কাস্টমারের টাকা এখনো পাওনা আছে, তাদের তালিকা এখানে দেখা যাবে।</p><div id="dueCustomers"></div></div></section>
 <section id="paid" class="view"><div class="panel"><h2>যেসব কাস্টমার টাকা জমা দিয়েছেন</h2><p>প্রতিটি কাস্টমারের অর্ডারে মোট কত টাকা জমা হয়েছে, এখানে দেখা যাবে।</p><div id="paidCustomers"></div></div></section>
+<section id="backup" class="view">
+<div class="panel">
+<h2>ডেটা ব্যাকআপ ও পুনরুদ্ধার</h2>
+<p>আপনার কাস্টমার, পোশাকের মাপ, অর্ডার ও টাকার হিসাব একটি JSON ফাইলে সংরক্ষণ করুন। ফোন বা ব্রাউজার বদলানোর আগে ব্যাকআপ রাখুন।</p>
+<button class="primary" onclick="exportBackup()">ব্যাকআপ ডাউনলোড করুন</button>
+<hr>
+<h3>ব্যাকআপ থেকে তথ্য ফিরিয়ে আনুন</h3>
+<p>আগে তৈরি করা RS.Tailors JSON ব্যাকআপ ফাইল নির্বাচন করুন। এতে বর্তমান তথ্যের জায়গায় ব্যাকআপের তথ্য বসবে।</p>
+<input id="backupFile" type="file" accept=".json,application/json">
+<button class="primary" onclick="importBackup()">ব্যাকআপ থেকে পুনরুদ্ধার করুন</button>
+<p id="backupStatus" aria-live="polite"></p>
+</div>
+</section>
 <footer>RS.Tailors | Rafiqul Islam</footer>
 </main>
 
@@ -212,6 +226,7 @@ if(id==='list')renderOrders();
 if(id==='work')renderWorkOrders();
 if(id==='dues')renderDueCustomers();
 if(id==='paid')renderPaidCustomers();
+if(id==='backup')$('backupStatus').textContent='সর্বশেষ ব্যাকআপের আগে ডাউনলোড করে রাখুন।';
 }
 
 
@@ -471,6 +486,53 @@ function deleteOrder(id){
 if(!confirm('এই অর্ডারটি মুছতে চান?'))return;
 orders=orders.filter(o=>o.id!==id);
 save();update();
+}
+
+
+function exportBackup(){
+ const backup={app:'RS.Tailors',version:1,exportedAt:new Date().toISOString(),customers,orders};
+ const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement('a');
+ link.href=url;
+ link.download='RS_Tailors_Backup_'+new Date().toISOString().slice(0,10)+'.json';
+ document.body.appendChild(link);
+ link.click();
+ link.remove();
+ URL.revokeObjectURL(url);
+ $('backupStatus').textContent='ব্যাকআপ ফাইল তৈরি হয়েছে। iPhone Files-এ সংরক্ষণ করে রাখুন।';
+}
+function importBackup(){
+ const file=$('backupFile').files[0];
+ if(!file){alert('আগে JSON ব্যাকআপ ফাইল নির্বাচন করুন');return;}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const data=JSON.parse(reader.result);
+   if(!data||data.app!=='RS.Tailors'||!Array.isArray(data.customers)||!Array.isArray(data.orders)){
+    throw new Error('এটি RS.Tailors-এর সঠিক ব্যাকআপ ফাইল নয়');
+   }
+   if(!confirm('সতর্কতা: বর্তমান কাস্টমার ও অর্ডারের তথ্য ব্যাকআপের তথ্য দিয়ে প্রতিস্থাপন হবে। আগে বর্তমান তথ্যের ব্যাকআপ নিয়েছেন তো? পুনরুদ্ধার করবেন?'))return;
+   const oldCustomers=localStorage.getItem('rst_customers');
+   const oldOrders=localStorage.getItem('rst_orders');
+   try{
+    localStorage.setItem('rst_customers',JSON.stringify(data.customers));
+    localStorage.setItem('rst_orders',JSON.stringify(data.orders));
+    customers=JSON.parse(localStorage.getItem('rst_customers')||'[]');
+    orders=JSON.parse(localStorage.getItem('rst_orders')||'[]');
+   }catch(storageError){
+    if(oldCustomers===null)localStorage.removeItem('rst_customers');else localStorage.setItem('rst_customers',oldCustomers);
+    if(oldOrders===null)localStorage.removeItem('rst_orders');else localStorage.setItem('rst_orders',oldOrders);
+    throw storageError;
+   }
+   update();
+   $('backupStatus').textContent='ব্যাকআপ সফলভাবে পুনরুদ্ধার হয়েছে। কাস্টমার: '+customers.length+' জন, অর্ডার: '+orders.length+'টি।';
+   $('backupFile').value='';
+   alert('ব্যাকআপ সফলভাবে পুনরুদ্ধার হয়েছে');
+  }catch(error){alert('ব্যাকআপ ফিরিয়ে আনা যায়নি: '+error.message);}
+ };
+ reader.onerror=()=>alert('ফাইলটি পড়া যায়নি। আবার চেষ্টা করুন।');
+ reader.readAsText(file);
 }
 
 function update(){
