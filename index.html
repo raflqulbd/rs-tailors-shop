@@ -303,6 +303,7 @@ const items=readOrderItemsFromForm();
 if(!customer){alert('কাস্টমার নির্বাচন করুন');return}
 if(!items.length||items.some(x=>!x.type||x.qty<1)){alert('অন্তত একটি পোশাক ও সঠিক পিসের সংখ্যা দিন');return}
 if(!bill||bill<0||paid<0||paid>bill){alert('বিল ও অগ্রিমের টাকা সঠিকভাবে দিন');return}
+const wasEditing=editingOrderId!==null;
 const first=items[0];
 const data={cid,name:customer.name,phone:customer.phone,items,type:first.type,qty:first.qty,measurements:first.measurements,note:$('oNote').value,date:$('oDate').value,delivery:$('oDelivery').value,bill,paid,due:bill-paid};
 if(editingOrderId!==null){
@@ -315,7 +316,7 @@ if(editingOrderId!==null){
 save();
 cancelEditOrder();
 update();
-alert(editingOrderId===null?'অর্ডার সংরক্ষণ হয়েছে':'অর্ডার আপডেট হয়েছে');
+alert(wasEditing?'অর্ডার আপডেট হয়েছে':'অর্ডার সংরক্ষণ হয়েছে');
 showTab('home');
 }
 function editOrder(id){
@@ -346,6 +347,7 @@ function cancelEditOrder(){
  ['oNote','oDate','oDelivery','oBill','oPaid'].forEach(id=>$(id).value='');
  $('oCustomer').value='';
  renderOrderItemForms([{type:'শার্ট',qty:1,measurements:{}}]);
+ $('oDate').value=new Date().toISOString().slice(0,10);
  updateOrderDue();
 }
 
