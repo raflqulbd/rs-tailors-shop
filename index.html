@@ -220,6 +220,16 @@ $('oCustomer').innerHTML='<option value="">কাস্টমার নির্
 customers.map(c=>`<option value="${c.id}">${esc(c.name)} - ${esc(c.phone)}</option>`).join('');
 }
 
+function loadOrderMeasures(){
+ const customer=customers.find(c=>c.id===Number($('oCustomer').value));
+ const type=$('oType').value;
+ const values=customer?.measurements?.[type]||customer?.measures?.[type]||{};
+ makeMeasureInputs('orderMeasureFields',type,values,'om');
+ $('measureHint').textContent=Object.keys(values).length?'কাস্টমারের সংরক্ষিত মাপ দেখানো হয়েছে। অর্ডারে এই মাপের কপি সংরক্ষিত হবে।':'এই পোশাকের মাপ এখনো সংরক্ষিত নেই। নিচে মাপ লিখুন।';
+}
+$('oCustomer').addEventListener('change',loadOrderMeasures);
+$('oType').addEventListener('change',loadOrderMeasures);
+
 function saveOrder(){
 let cid=Number($('oCustomer').value);
 let customer=customers.find(c=>c.id===cid);
