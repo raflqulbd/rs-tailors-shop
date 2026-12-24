@@ -34,6 +34,9 @@ h3{font-size:16px}
 .measure-card{background:#fff;border:1px solid #ddd;border-radius:8px;padding:8px}
 .measure-card label{display:block}
 .measure-card input{font-size:18px}
+.order-garment{background:#f7f7f7;border:1px solid #ddd;border-radius:10px;padding:12px;margin:12px 0}
+.order-garment h3{margin:0 0 8px}
+.order-garment .remove-garment{background:#a83232;margin:4px 0 10px}
 .measure-view{background:#f6f6f6;padding:12px;border-radius:8px;margin-top:10px}
 .measure-view b{font-size:18px}
 .measure-view span{display:inline-block;padding:6px 9px;background:white;border:1px solid #ddd;border-radius:6px;margin:4px;font-size:16px}
@@ -111,24 +114,10 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 <h2>নতুন অর্ডার</h2>
 <label>কাস্টমার নির্বাচন</label>
 <select id="oCustomer"><option value="">কাস্টমার নির্বাচন করুন</option></select>
-<label>পোশাকের ধরন</label>
-<select id="oType">
-<option>শার্ট</option>
-<option>প্যান্ট</option>
-<option>পাঞ্জাবি</option>
-<option>পায়জামা</option>
-<option>থ্রি-পিস</option>
-<option>বোরকা</option>
-<option>ইস্কাট</option>
-<option>গোল জামা</option>
-</select>
-<div class="panel" style="background:#f7f7f7">
-<h3>এই অর্ডারের পোশাকের মাপ (ইঞ্চি)</h3>
-<div id="orderMeasureFields" class="measure"></div>
-<p id="measureHint">কাস্টমার ও পোশাক নির্বাচন করলে সংরক্ষিত মাপ এখানে দেখা যাবে।</p>
-</div>
-<label>কত পিস</label>
-<input id="oQty" type="number" min="1" step="1" value="1">
+<h3>অর্ডারের পোশাকসমূহ</h3>
+<p>একই অর্ডারে একাধিক পোশাক যোগ করুন। প্রতিটি পোশাকের পিস ও মাপ আলাদা করে দিন।</p>
+<div id="orderItems"></div>
+<button type="button" class="secondary" onclick="addOrderItem()">+ আরেকটি পোশাক যোগ করুন</button>
 <label>অর্ডারের বিবরণ</label>
 <textarea id="oNote" placeholder="কাপড়, ডিজাইন বা বিশেষ নির্দেশনা"></textarea>
 <label>অর্ডারের তারিখ</label>
@@ -252,15 +241,50 @@ $('oCustomer').innerHTML='<option value="">কাস্টমার নির্
 customers.map(c=>`<option value="${c.id}">${esc(c.name)} - ${esc(c.phone)}</option>`).join('');
 }
 
-function loadOrderMeasures(){
- const customer=customers.find(c=>c.id===Number($('oCustomer').value));
- const type=$('oType').value;
- const values=customer?.measurements?.[type]||customer?.measures?.[type]||{};
- makeMeasureInputs('orderMeasureFields',type,values,'om');
- $('measureHint').textContent=Object.keys(values).length?'কাস্টমারের সংরক্ষিত মাপ দেখানো হয়েছে। অর্ডারে এই মাপের কপি সংরক্ষিত হবে।':'এই পোশাকের মাপ এখনো সংরক্ষিত নেই। নিচে মাপ লিখুন।';
+let orderItemCount=0;
+function getOrderItems(o){
+ if(Array.isArray(o.items)&&o.items.length)return o.items;
+ return [{type:o.type||'শার্ট',qty:Math.max(1,Number(o.qty)||1),measurements:o.measurements||{}}];
 }
-$('oCustomer').addEventListener('change',loadOrderMeasures);
-$('oType').addEventListener('change',loadOrderMeasures);
+function addOrderItem(){
+ const items=readOrderItemsFromForm();
+ items.push({type:'শার্ট',qty:1,measurements:{}});
+ renderOrderItemForms(items);
+}
+function removeOrderItem(index){
+ const items=readOrderItemsFromForm();
+ if(items.length<=1){alert('অন্তত একটি পোশাক রাখতে হবে');return;}
+ items.splice(index,1);renderOrderItemForms(items);
+}
+function readOrderItemsFromForm(){
+ return Array.from(document.querySelectorAll('.order-garment')).map((card,i)=>({
+  type:card.querySelector('.garment-type').value,
+  qty:Math.max(1,Number(card.querySelector('.garment-qty').value)||1),
+  measurements:(()=>{const result={};card.querySelectorAll('[data-measure]').forEach(input=>{if(input.value!=='')result[input.dataset.measure]=input.value;});return result;})()
+ }));
+}
+function renderOrderItemForms(items){
+ const customer=customers.find(c=>c.id===Number($('oCustomer').value));
+ $('orderItems').innerHTML=items.map((item,index)=>{
+  const type=item.type||'শার্ট';
+  const values=item.measurements&&Object.keys(item.measurements).length?item.measurements:(customer?.measurements?.[type]||customer?.measures?.[type]||{});
+  const options=Object.keys(garmentMeasures).map(t=>'<option value="'+esc(t)+'" '+(t===type?'selected':'')+'>'+esc(t)+'</option>').join('');
+  const fields=garmentMeasures[type].map((field,i)=>'<div class="measure-card"><label>'+esc(field)+'</label><input type="number" step="0.25" min="0" data-measure="'+esc(field)+'" value="'+esc(values[field]||'')+'" placeholder="ইঞ্চি"></div>').join('');
+  return '<div class="order-garment"><h3>পোশাক '+(index+1)+'</h3><label>পোশাকের ধরন</label><select class="garment-type" onchange="changeOrderGarmentType('+index+',this.value)">'+options+'</select><label>কত পিস</label><input class="garment-qty" type="number" min="1" step="1" value="'+(Number(item.qty)||1)+'"><div class="measure-view"><b>'+esc(type)+'-এর মাপ (ইঞ্চি)</b><div class="measure">'+fields+'</div></div>'+(items.length>1?'<button type="button" class="remove-garment" onclick="removeOrderItem('+index+')">এই পোশাক বাদ দিন</button>':'')+'</div>';
+ }).join('');
+}
+function changeOrderGarmentType(index,type){
+ const items=readOrderItemsFromForm();
+ items[index].type=type;
+ items[index].measurements=customers.find(c=>c.id===Number($('oCustomer').value))?.measurements?.[type]||{};
+ renderOrderItemForms(items);
+}
+function loadOrderMeasures(){
+ const items=readOrderItemsFromForm();
+ renderOrderItemForms(items.length?items:[{type:'শার্ট',qty:1,measurements:{}}]);
+}
+$('oCustomer').addEventListener('change',()=>renderOrderItemForms(readOrderItemsFromForm().map(x=>({...x,measurements:customers.find(c=>c.id===Number($('oCustomer').value))?.measurements?.[x.type]||x.measurements}))));
+
 
 function updateOrderDue(){
  const bill=Math.max(0,Number($('oBill').value)||0);
@@ -274,16 +298,20 @@ let cid=Number($('oCustomer').value);
 let customer=customers.find(c=>c.id===cid);
 let bill=Number($('oBill').value);
 let paid=Number($('oPaid').value);
+const items=readOrderItemsFromForm();
 if(!customer){alert('কাস্টমার নির্বাচন করুন');return}
+if(!items.length||items.some(x=>!x.type||x.qty<1)){alert('অন্তত একটি পোশাক ও সঠিক পিসের সংখ্যা দিন');return}
 if(!bill||bill<0||paid<0||paid>bill){alert('বিল ও অগ্রিমের টাকা সঠিকভাবে দিন');return}
+const first=items[0];
 orders.push({
 id:Date.now(),cid,name:customer.name,phone:customer.phone,
-type:$('oType').value,qty:Math.max(1,Number($('oQty').value)||1),measurements:readMeasureInputs('orderMeasureFields'),note:$('oNote').value,
+items,type:first.type,qty:first.qty,measurements:first.measurements,note:$('oNote').value,
 date:$('oDate').value,delivery:$('oDelivery').value,
 bill,paid,due:bill-paid
 });
 save();
-['oNote','oDate','oDelivery','oBill','oPaid'].forEach(id=>$(id).value='');$('oQty').value=1;updateOrderDue();
+['oNote','oDate','oDelivery','oBill','oPaid'].forEach(id=>$(id).value='');
+$('oCustomer').value='';renderOrderItemForms([{type:'শার্ট',qty:1,measurements:{}}]);updateOrderDue();
 update();
 alert('অর্ডার সংরক্ষণ হয়েছে');
 showTab('home');
@@ -310,11 +338,11 @@ $('orders').innerHTML=foundCustomers.length?foundCustomers.map(c=>{
  <hr><p>ঠিকানা / নোট: ${esc(c.note||'নেই')}</p>
  <p>মোট অর্ডারের বিল: ৳${bill} | অর্ডারে জমা: ৳${paid}</p>
  <p><b>আগের বাকি: ৳${oldDue}</b></p>
- ${list.length?list.slice().reverse().map(o=>`<div class="item"><b>${esc(o.type)} — ${Number(o.qty)||1} পিস</b>
+ ${list.length?list.slice().reverse().map(o=>`<div class="item"><b>${getOrderItems(o).map(it=>esc(it.type)+' — '+(Number(it.qty)||1)+' পিস').join(' + ')}</b>
  <p>অর্ডারের তারিখ: ${esc(o.date||'নেই')} | ডেলিভারি: ${esc(o.delivery||'নেই')}</p>
  <p>মোট টাকা: ৳${o.bill} | জমা: ৳${o.paid} | বাকি: ৳${o.due}</p>
  <p>বিবরণ: ${esc(o.note||'নেই')}</p>
- <div class="measure-view"><b>জামার মাপ (ইঞ্চি)</b><div>${Object.entries(o.measurements||{}).map(([k,v])=>'<span>'+esc(k)+': '+esc(v)+'″</span>').join('')||'মাপ সংরক্ষিত নেই'}</div></div>
+ ${getOrderItems(o).map(it=>`<div class="measure-view"><b>${esc(it.type)} — ${Number(it.qty)||1} পিসের মাপ (ইঞ্চি)</b><div>${Object.entries(it.measurements||{}).map(([k,v])=>'<span>'+esc(k)+': '+esc(v)+'″</span>').join('')||'মাপ সংরক্ষিত নেই'}</div></div>`).join('')}
  <div class="actions"><button onclick="sms(${o.id})">SMS</button><button class="secondary" onclick="addPayment(${o.id})">জমা নিন</button><button class="danger" onclick="deleteOrder(${o.id})">অর্ডার মুছুন</button></div></div>`).join(''):'<p>এখনো কোনো অর্ডার নেই।</p>'}
  </details>`;
 }).join(''):'কোনো কাস্টমার পাওয়া যায়নি।';
@@ -329,25 +357,28 @@ function renderWorkOrders(){
  });
  const found=sorted.filter(o=>{
   const c=customers.find(x=>x.id===o.cid);
-  const hay=[o.name,o.phone,o.type,c?.name,c?.phone].join(' ').toLowerCase();
+  const garments=getOrderItems(o).map(it=>it.type).join(' ');
+  const hay=[o.name,o.phone,garments,c?.name,c?.phone].join(' ').toLowerCase();
   return hay.includes(q);
  });
  $('workOrders').innerHTML=found.length?found.map(o=>{
   const c=customers.find(x=>x.id===o.cid);
-  const savedMeasures=c?.measurements?.[o.type]||c?.measures?.[o.type]||{};
-  const measures=Object.entries({...savedMeasures,...(o.measurements||{})}).filter(([k,v])=>v!==''&&v!==null&&v!==undefined);
+  const items=getOrderItems(o);
   const bill=Number(o.bill)||0, paid=Number(o.paid)||0, due=Number(o.due)||Math.max(0,bill-paid);
+  const garmentDetails=items.map(it=>{
+   const saved=c?.measurements?.[it.type]||c?.measures?.[it.type]||{};
+   const measures=Object.entries({...saved,...(it.measurements||{})}).filter(([k,v])=>v!==''&&v!==null&&v!==undefined);
+   return '<div class="item"><h3 style="margin:0 0 8px">'+esc(it.type)+' — '+(Number(it.qty)||1)+' পিস</h3><div class="measure-view"><b>'+esc(it.type)+'-এর মাপ (ইঞ্চি)</b><div>'+(measures.length?measures.map(([k,v])=>'<span><b>'+esc(k)+':</b> '+esc(v)+'″</span>').join(''):'এই পোশাকের মাপ পাওয়া যায়নি')+'</div></div></div>';
+  }).join('');
   return '<div class="item">'+
-   '<h3 style="margin:0 0 8px">'+esc(o.type)+' — '+(Number(o.qty)||1)+' পিস</h3>'+
+   '<h3 style="margin:0 0 8px">'+items.map(it=>esc(it.type)+' — '+(Number(it.qty)||1)+' পিস').join(' + ')+'</h3>'+
    '<p><strong>কাস্টমার:</strong> '+esc(c?.name||o.name||'নেই')+' | <strong>মোবাইল:</strong> '+esc(c?.phone||o.phone||'নেই')+'</p>'+
    '<p><strong>ডেলিভারি:</strong> '+esc(o.delivery||'তারিখ দেওয়া হয়নি')+'</p>'+
    '<details class="order-details"><summary style="cursor:pointer;color:#087b58;font-weight:bold;padding:10px 0">অর্ডারের বিবরণ দেখুন — সব মাপ ও টাকার হিসাব</summary>'+
    '<hr><p><strong>অর্ডারের তারিখ:</strong> '+esc(o.date||'নেই')+'</p>'+
    '<p><strong>বিশেষ নির্দেশনা:</strong> '+esc(o.note||'কোনো বিশেষ নির্দেশনা নেই')+'</p>'+
-   '<div class="measure-view"><b>কাপড় তৈরির সব মাপ (ইঞ্চি)</b><div>'+
-   (measures.length?measures.map(([k,v])=>'<span><b>'+esc(k)+':</b> '+esc(v)+'″</span>').join(''):'এই অর্ডারে কোনো মাপ পাওয়া যায়নি')+
-   '</div></div>'+
-   '<div class="item" style="background:#f7f7f7"><b>অর্ডারের টাকার হিসাব</b>'+
+   garmentDetails+
+   '<div class="item" style="background:#f7f7f7"><b>পুরো অর্ডারের টাকার হিসাব (একবারই)</b>'+
    '<p>মোট বিল: ৳'+bill+'</p><p>জমা টাকা: ৳'+paid+'</p><p><strong>বাকি টাকা: ৳'+due+'</strong></p></div>'+
    '</details></div>';
  }).join(''):'<p>এখনো কোনো অর্ডার পাওয়া যায়নি।</p>';
@@ -387,7 +418,8 @@ function renderDueCustomers(){
 function sms(id){
 let o=orders.find(x=>x.id===id);
 if(!o)return;
-let msg=`প্রিয় ${o.name}, আপনার ${o.type} অর্ডারের বাকি টাকা ৳${o.due}। ধন্যবাদ - RS.Tailors`;
+let garmentNames=getOrderItems(o).map(it=>it.type+' '+(Number(it.qty)||1)+' পিস').join(' ও ');
+let msg=`প্রিয় ${o.name}, আপনার ${garmentNames} অর্ডারের বাকি টাকা ৳${o.due}। ধন্যবাদ - RS.Tailors`;
 location.href='sms:'+o.phone+'?body='+encodeURIComponent(msg);
 }
 
@@ -412,7 +444,7 @@ $('totalOrders').textContent=orders.length;
 $('totalBill').textContent='৳'+orders.reduce((a,o)=>a+o.bill,0);
 $('totalPaid').textContent='৳'+orders.reduce((a,o)=>a+o.paid,0);
 $('totalDue').textContent='৳'+(orders.reduce((a,o)=>a+o.due,0)+customers.reduce((a,c)=>a+(Number(c.previousDue)||0),0));
-$('recent').innerHTML=orders.length?orders.slice(-3).reverse().map(o=>`<div class="item"><b>${esc(o.name)}</b><p>${esc(o.type)} | ${Number(o.qty)||1} পিস | বাকি ৳${o.due}</p></div>`).join(''):'এখনো কোনো অর্ডার নেই।';
+$('recent').innerHTML=orders.length?orders.slice(-3).reverse().map(o=>`<div class="item"><b>${esc(o.name)}</b><p>${getOrderItems(o).map(it=>esc(it.type)+' '+(Number(it.qty)||1)+' পিস').join(' + ')} | বাকি ৳${o.due}</p></div>`).join(''):'এখনো কোনো অর্ডার নেই।';
 fillCustomers();
 renderOrders();
 }
