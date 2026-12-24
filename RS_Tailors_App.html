@@ -334,21 +334,22 @@ function renderWorkOrders(){
  });
  $('workOrders').innerHTML=found.length?found.map(o=>{
   const c=customers.find(x=>x.id===o.cid);
-  // পুরোনো অর্ডারে মাপের কপি না থাকলে কাস্টমারের সংরক্ষিত মাপ দেখাবে
   const savedMeasures=c?.measurements?.[o.type]||c?.measures?.[o.type]||{};
   const measures=Object.entries({...savedMeasures,...(o.measurements||{})}).filter(([k,v])=>v!==''&&v!==null&&v!==undefined);
+  const bill=Number(o.bill)||0, paid=Number(o.paid)||0, due=Number(o.due)||Math.max(0,bill-paid);
   return '<div class="item">'+
    '<h3 style="margin:0 0 8px">'+esc(o.type)+' — '+(Number(o.qty)||1)+' পিস</h3>'+
-   '<p><strong>কাস্টমার:</strong> '+esc(c?.name||o.name||'নেই')+'</p>'+
-   '<p><strong>মোবাইল:</strong> '+esc(c?.phone||o.phone||'নেই')+'</p>'+
-   '<p><strong>অর্ডারের তারিখ:</strong> '+esc(o.date||'নেই')+'</p>'+
-   '<p><strong>ডেলিভারির তারিখ:</strong> '+esc(o.delivery||'তারিখ দেওয়া হয়নি')+'</p>'+
-   '<p><strong>অর্ডারের বিবরণ:</strong> '+esc(o.note||'কোনো বিশেষ নির্দেশনা নেই')+'</p>'+
-   '<div class="measure-view"><b>কাপড় তৈরির মাপ (ইঞ্চি)</b><div>'+
-   (measures.length?measures.map(([k,v])=>'<span><b>'+esc(k)+':</b> '+esc(v)+'″</span>').join(''):'এই অর্ডারে মাপ সংরক্ষিত নেই')+
+   '<p><strong>কাস্টমার:</strong> '+esc(c?.name||o.name||'নেই')+' | <strong>মোবাইল:</strong> '+esc(c?.phone||o.phone||'নেই')+'</p>'+
+   '<p><strong>ডেলিভারি:</strong> '+esc(o.delivery||'তারিখ দেওয়া হয়নি')+'</p>'+
+   '<details class="order-details"><summary style="cursor:pointer;color:#087b58;font-weight:bold;padding:10px 0">অর্ডারের বিবরণ দেখুন — সব মাপ ও টাকার হিসাব</summary>'+
+   '<hr><p><strong>অর্ডারের তারিখ:</strong> '+esc(o.date||'নেই')+'</p>'+
+   '<p><strong>বিশেষ নির্দেশনা:</strong> '+esc(o.note||'কোনো বিশেষ নির্দেশনা নেই')+'</p>'+
+   '<div class="measure-view"><b>কাপড় তৈরির সব মাপ (ইঞ্চি)</b><div>'+
+   (measures.length?measures.map(([k,v])=>'<span><b>'+esc(k)+':</b> '+esc(v)+'″</span>').join(''):'এই অর্ডারে কোনো মাপ পাওয়া যায়নি')+
    '</div></div>'+
-   '<p><strong>বিল:</strong> ৳'+Number(o.bill||0)+' | <strong>জমা:</strong> ৳'+Number(o.paid||0)+' | <strong>বাকি:</strong> ৳'+Number(o.due||0)+'</p>'+
-  '</div>';
+   '<div class="item" style="background:#f7f7f7"><b>অর্ডারের টাকার হিসাব</b>'+
+   '<p>মোট বিল: ৳'+bill+'</p><p>জমা টাকা: ৳'+paid+'</p><p><strong>বাকি টাকা: ৳'+due+'</strong></p></div>'+
+   '</details></div>';
  }).join(''):'<p>এখনো কোনো অর্ডার পাওয়া যায়নি।</p>';
 }
 
