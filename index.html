@@ -87,6 +87,7 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 <nav>
 <button class="active" onclick="showTab('home',this)">হোম</button>
 <button onclick="showTab('reports',this)">হিসাব রিপোর্ট</button>
+<button onclick="showTab('ownerLedger',this)">মালিকের হিসাব</button>
 <button onclick="showTab('customer',this)">নতুন কাস্টমার</button>
 <button onclick="showTab('order',this)">নতুন অর্ডার</button>
 <button onclick="showTab('list',this)">অর্ডার খুঁজুন</button>
@@ -94,6 +95,17 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 <button onclick="showTab('backup',this)">ব্যাকআপ</button>
 </nav>
 
+<section id="ownerLedger" class="view">
+<div class="panel"><h2>মালিকের হিসাব সংরক্ষণ</h2><p>কাস্টমারের অর্ডার ও বাকি টাকার হিসাব থেকে আলাদা মালিকের জমা, উত্তোলন, আয় ও খরচ সংরক্ষণ করুন।</p>
+<div class="stats"><div class="stat"><small>মোট জমা + আয়</small><strong id="ownerIncomeTotal">৳0</strong></div><div class="stat"><small>মোট উত্তোলন + খরচ</small><strong id="ownerExpenseTotal">৳0</strong></div></div>
+<div class="item"><small>বর্তমান মালিকের স্থিতি</small><strong id="ownerBalance" style="display:block;font-size:25px;margin-top:6px">৳0</strong></div>
+<label>লেনদেনের ধরন</label><select id="ownerType"><option value="জমা">মালিকের জমা</option><option value="উত্তোলন">মালিকের উত্তোলন</option><option value="আয়">অন্যান্য আয়</option><option value="খরচ">দোকানের খরচ</option></select>
+<label>টাকার পরিমাণ</label><input id="ownerAmount" type="number" min="1" step="0.01" placeholder="টাকার পরিমাণ লিখুন">
+<label>তারিখ</label><input id="ownerDate" type="date">
+<label>বিবরণ</label><textarea id="ownerNote" placeholder="কী কারণে টাকা জমা, উত্তোলন, আয় বা খরচ হয়েছে লিখুন"></textarea>
+<button class="primary" onclick="saveOwnerTransaction()">হিসাব সংরক্ষণ করুন</button>
+</div><div class="panel"><h3>মালিকের লেনদেনের ইতিহাস</h3><div id="ownerLedgerList"></div></div>
+</section>
 <section id="reports" class="view">
 <div class="panel"><h2>দোকানের হিসাব রিপোর্ট</h2><p>তারিখ অনুযায়ী অর্ডার, জমা ও বাকি টাকার হিসাব দেখুন।</p>
 <label>শুরুর তারিখ</label><input id="reportFrom" type="date"><label>শেষ তারিখ</label><input id="reportTo" type="date">
@@ -303,6 +315,7 @@ if(id==='work')renderWorkOrders();
 if(id==='dues')renderDueCustomers();
 if(id==='paid')renderPaidCustomers();
 if(id==='reports')renderReports();
+if(id==='ownerLedger'){if(!$('ownerDate').value)$('ownerDate').value=new Date().toISOString().slice(0,10);renderOwnerLedger();}
 if(id==='backup')$('backupStatus').textContent='সর্বশেষ ব্যাকআপের আগে ডাউনলোড করে রাখুন।';
 }
 
@@ -570,11 +583,39 @@ function printOrderReceipt(id){
  const body='<p><b>রসিদ নং:</b> '+o.id+' | <b>তারিখ:</b> '+esc(o.date||'')+'</p><p><b>কাস্টমার:</b> '+esc(c?.name||o.name)+' | <b>মোবাইল:</b> '+esc(c?.phone||o.phone)+'</p><table><tr><th>পোশাক</th><th>পিস</th></tr>'+getOrderItems(o).map(i=>'<tr><td>'+esc(i.type)+'</td><td>'+Number(i.qty||1)+'</td></tr>').join('')+'</table><p>ডেলিভারি: '+esc(o.delivery||'নির্ধারিত নয়')+'</p><p>মোট বিল: ৳'+Number(o.bill||0)+'</p><p>জমা: ৳'+Number(o.paid||0)+'</p><h3>বাকি: ৳'+Number(o.due||0)+'</h3><p>বিবরণ: '+esc(o.note||'নেই')+'</p>';
  printDocument('অর্ডার রসিদ',body);
 }
+function saveOwnerTransaction(){
+ const type=$('ownerType').value;
+ const amount=Number($('ownerAmount').value);
+ const date=$('ownerDate').value;
+ const description=$('ownerNote').value.trim();
+ if(!Number.isFinite(amount)||amount<=0){alert('সঠিক টাকার পরিমাণ লিখুন');return;}
+ if(!date){alert('লেনদেনের তারিখ নির্বাচন করুন');return;}
+ transactions.push({id:Date.now(),cid:null,orderId:null,kind:'owner',ownerType:type,amount,date,description,dateTime:new Date(date+'T12:00:00').toISOString(),createdAt:new Date().toISOString()});
+ save();$('ownerAmount').value='';$('ownerNote').value='';renderOwnerLedger();
+ alert('মালিকের হিসাব সংরক্ষণ হয়েছে');
+}
+function renderOwnerLedger(){
+ const rows=transactions.filter(t=>t.kind==='owner').slice().sort((a,b)=>String(b.date||b.dateTime||'').localeCompare(String(a.date||a.dateTime||'')));
+ const positive=rows.filter(t=>t.ownerType==='জমা'||t.ownerType==='আয়').reduce((n,t)=>n+Number(t.amount||0),0);
+ const negative=rows.filter(t=>t.ownerType==='উত্তোলন'||t.ownerType==='খরচ').reduce((n,t)=>n+Number(t.amount||0),0);
+ $('ownerIncomeTotal').textContent='৳'+positive.toLocaleString('en-US');
+ $('ownerExpenseTotal').textContent='৳'+negative.toLocaleString('en-US');
+ $('ownerBalance').textContent='৳'+(positive-negative).toLocaleString('en-US');
+ $('ownerLedgerList').innerHTML=rows.length?rows.map(t=>{
+  const isIn=t.ownerType==='জমা'||t.ownerType==='আয়';
+  return '<div class="item"><b>'+esc(t.ownerType==='জমা'?'মালিকের জমা':t.ownerType==='উত্তোলন'?'মালিকের উত্তোলন':t.ownerType==='আয়'?'অন্যান্য আয়':'দোকানের খরচ')+'</b><p>তারিখ: '+esc(t.date||String(t.dateTime||'').slice(0,10))+'</p><p>পরিমাণ: <strong>'+ (isIn?'+':'−') +'৳'+Number(t.amount||0).toLocaleString('en-US')+'</strong></p><p>বিবরণ: '+esc(t.description||'বিবরণ দেওয়া হয়নি')+'</p><div class="actions"><button class="danger" onclick="deleteOwnerTransaction('+Number(t.id)+')">মুছুন</button></div></div>';
+ }).join(''):'<p>এখনো কোনো মালিকের হিসাব সংরক্ষণ করা হয়নি।</p>';
+}
+function deleteOwnerTransaction(id){
+ if(!confirm('এই মালিকের লেনদেনটি মুছতে চান?'))return;
+ transactions=transactions.filter(t=>!(t.kind==='owner'&&t.id===id));save();renderOwnerLedger();
+}
+
 function renderReports(){
  const from=$('reportFrom').value,to=$('reportTo').value;
  const inRange=d=>(!from||String(d||'')>=from)&&(!to||String(d||'')<=to);
  const os=orders.filter(o=>inRange(o.date));
- const ts=transactions.filter(t=>inRange(String(t.dateTime||'').slice(0,10)));
+ const ts=transactions.filter(t=>t.kind!=='owner'&&inRange(String(t.dateTime||'').slice(0,10)));
  const bill=os.reduce((s,o)=>s+Number(o.bill||0),0);
  const orderAdvance=os.reduce((s,o)=>s+Number(o.paid||0),0);
  const extraPayments=ts.reduce((s,t)=>s+Number(t.amount||0),0);
@@ -727,6 +768,7 @@ fillCustomers();
 renderOrders();
 renderDueCustomers();
 renderPaidCustomers();
+renderOwnerLedger();
 }
 
 $('oDate').value=new Date().toISOString().slice(0,10);
