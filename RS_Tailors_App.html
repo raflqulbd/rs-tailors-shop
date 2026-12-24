@@ -151,6 +151,15 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 const $=id=>document.getElementById(id);
 let customers=JSON.parse(localStorage.getItem('rst_customers')||'[]');
 let orders=JSON.parse(localStorage.getItem('rst_orders')||'[]');
+// পুরোনো অ্যাপের শার্ট-প্যান্টের মাপ নতুন পোশাকভিত্তিক খাতায় স্থানান্তর
+customers.forEach(c=>{
+ c.measurements=c.measurements||{};
+ if(c.measures?.shirt && !c.measurements['শার্ট']) c.measurements['শার্ট']=c.measures.shirt;
+ if(c.measures?.pant && !c.measurements['প্যান্ট']){
+  const p=c.measures.pant;
+  c.measurements['প্যান্ট']={'কোমর':p['কোমর']||'','হিপ':p['হিপ']||'','থাই':p['থাই']||'','হাঁটু':p['হাঁটু']||'','পায়ের মুখ':p['পায়ের মুখ']||'','লম্বা':p['প্যান্টের লম্বা']||p['লম্বা']||''};
+ }
+});
 
 const garmentMeasures={
 'শার্ট':['লম্বা','বুক','পেট','কোমর','কাঁধ','হাতা','গলা','কাফ'],
