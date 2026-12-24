@@ -334,7 +334,9 @@ function renderWorkOrders(){
  });
  $('workOrders').innerHTML=found.length?found.map(o=>{
   const c=customers.find(x=>x.id===o.cid);
-  const measures=Object.entries(o.measurements||{});
+  // পুরোনো অর্ডারে মাপের কপি না থাকলে কাস্টমারের সংরক্ষিত মাপ দেখাবে
+  const savedMeasures=c?.measurements?.[o.type]||c?.measures?.[o.type]||{};
+  const measures=Object.entries({...savedMeasures,...(o.measurements||{})}).filter(([k,v])=>v!==''&&v!==null&&v!==undefined);
   return '<div class="item">'+
    '<h3 style="margin:0 0 8px">'+esc(o.type)+' — '+(Number(o.qty)||1)+' পিস</h3>'+
    '<p><strong>কাস্টমার:</strong> '+esc(c?.name||o.name||'নেই')+'</p>'+
