@@ -174,6 +174,7 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 const $=id=>document.getElementById(id);
 let customers=JSON.parse(localStorage.getItem('rst_customers')||'[]');
 let orders=JSON.parse(localStorage.getItem('rst_orders')||'[]');
+let transactions=JSON.parse(localStorage.getItem('rst_transactions')||'[]');
 // পুরোনো অ্যাপের শার্ট-প্যান্টের মাপ নতুন পোশাকভিত্তিক খাতায় স্থানান্তর
 customers.forEach(c=>{
  c.measurements=c.measurements||{};
@@ -214,6 +215,7 @@ renderCustomerMeasureFields();
 function save(){
 localStorage.setItem('rst_customers',JSON.stringify(customers));
 localStorage.setItem('rst_orders',JSON.stringify(orders));
+localStorage.setItem('rst_transactions',JSON.stringify(transactions));
 }
 
 function showTab(id,btn){
@@ -387,6 +389,10 @@ $('orders').innerHTML=foundCustomers.length?foundCustomers.map(c=>{
  <hr><p>ঠিকানা / নোট: ${esc(c.note||'নেই')}</p>
  <p>মোট অর্ডারের বিল: ৳${bill} | অর্ডারে জমা: ৳${paid}</p>
  <p><b>আগের বাকি: ৳${oldDue}</b></p>
+ <div class="actions"><button class="secondary" onclick="addCustomerPayment(${c.id})">কাস্টমারের টাকা জমা নিন</button></div>
+ <h3>টাকা জমার ইতিহাস</h3>
+ ${(()=>{const tx=transactions.filter(t=>t.cid===c.id).slice().reverse();return tx.length?tx.map(t=>'<div class="item"><b>৳'+Number(t.amount||0)+'</b><p>তারিখ ও সময়: '+esc(new Date(t.dateTime).toLocaleString('bn-BD'))+'</p><p>'+esc(t.description||'টাকা জমা')+'</p>'+(t.allocations?.length?'<p>'+t.allocations.map(a=>esc(a.type)+': ৳'+Number(a.amount)).join(' | ')+'</p>':'')+'</div>').join(''):'<p>নতুন জমার ইতিহাস এখনো নেই। আগের জমার তথ্য অর্ডারের হিসাবে আছে।</p>';})()}
+
  ${list.length?list.slice().reverse().map(o=>`<div class="item"><b>${getOrderItems(o).map(it=>esc(it.type)+' — '+(Number(it.qty)||1)+' পিস').join(' + ')}</b>
  <p>অর্ডারের তারিখ: ${esc(o.date||'নেই')} | ডেলিভারি: ${esc(o.delivery||'নেই')}</p>
  <p>মোট টাকা: ৳${o.bill} | জমা: ৳${o.paid} | বাকি: ৳${o.due}</p>
@@ -460,7 +466,7 @@ function renderDueCustomers(){
   '<p>মোবাইল: '+esc(x.customer.phone)+'</p>'+
   '<p>আগের বাকি: ৳'+x.oldDue+'</p>'+
   '<p>বর্তমান অর্ডারের বাকি: ৳'+x.orderDue+'</p>'+
-  '<p><strong>মোট পাওনা: ৳'+x.total+'</strong></p></div>'
+  '<p><strong>মোট পাওনা: ৳'+x.total+'</strong></p><button class="secondary" onclick="addCustomerPayment('+x.customer.id+')">টাকা জমা নিন</button></div>'
  ).join(''):'<p>আলহামদুলিল্লাহ, এখন কারও টাকা বাকি নেই।</p>';
 }
 
@@ -473,13 +479,47 @@ location.href='sms:'+o.phone+'?body='+encodeURIComponent(msg);
 }
 
 function addPayment(id){
-let o=orders.find(x=>x.id===id);
-if(!o)return;
-let amount=Number(prompt('কত টাকা জমা নিয়েছেন?',o.due));
-if(!amount||amount<=0||amount>o.due)return;
-o.paid+=amount;
-o.due=o.bill-o.paid;
-save();update();
+ const o=orders.find(x=>x.id===id);
+ if(!o)return;
+ const amount=Number(prompt('এই অর্ডারে কত টাকা জমা নিয়েছেন?',o.due));
+ if(!Number.isFinite(amount)||amount<=0||amount>Number(o.due||0)){alert('টাকার পরিমাণ সঠিক নয়');return;}
+ o.paid=Number(o.paid||0)+amount;
+ o.due=Math.max(0,Number(o.bill||0)-o.paid);
+ transactions.push({id:Date.now(),cid:o.cid,orderId:o.id,amount,kind:'order',description:'অর্ডারের টাকা জমা',dateTime:new Date().toISOString()});
+ save();update();
+ alert('টাকা জমা সংরক্ষণ হয়েছে');
+}
+function addCustomerPayment(cid){
+ const c=customers.find(x=>x.id===cid);
+ if(!c)return;
+ const list=orders.filter(o=>o.cid===cid).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+ const oldDue=Math.max(0,Number(c.previousDue)||0);
+ const orderDue=list.reduce((sum,o)=>sum+Math.max(0,Number(o.due)||0),0);
+ const total=oldDue+orderDue;
+ if(total<=0){alert('এই কাস্টমারের কোনো বাকি নেই');return;}
+ const amount=Number(prompt('মোট বাকি ৳'+total+'। কত টাকা জমা নিয়েছেন?',total));
+ if(!Number.isFinite(amount)||amount<=0||amount>total){alert('টাকার পরিমাণ সঠিক নয়');return;}
+ let remaining=amount;
+ const allocations=[];
+ if(oldDue>0){
+  const used=Math.min(oldDue,remaining);
+  c.previousDue=oldDue-used;remaining-=used;
+  if(used>0)allocations.push({type:'আগের বাকি',amount:used});
+ }
+ list.forEach(o=>{
+  if(remaining<=0)return;
+  const due=Math.max(0,Number(o.due)||0);
+  const used=Math.min(due,remaining);
+  if(used>0){
+   o.paid=Number(o.paid||0)+used;
+   o.due=Math.max(0,Number(o.bill||0)-o.paid);
+   remaining-=used;
+   allocations.push({type:'অর্ডার '+(o.date||''),orderId:o.id,amount:used});
+  }
+ });
+ transactions.push({id:Date.now(),cid,orderId:null,amount,kind:'customer',description:'কাস্টমারের মোট বাকি থেকে টাকা জমা',allocations,dateTime:new Date().toISOString()});
+ save();update();
+ alert('৳'+amount+' জমা সংরক্ষণ হয়েছে');
 }
 
 function deleteOrder(id){
@@ -490,7 +530,7 @@ save();update();
 
 
 function exportBackup(){
- const backup={app:'RS.Tailors',version:1,exportedAt:new Date().toISOString(),customers,orders};
+ const backup={app:'RS.Tailors',version:2,exportedAt:new Date().toISOString(),customers,orders,transactions};
  const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob);
  const link=document.createElement('a');
@@ -509,20 +549,24 @@ function importBackup(){
  reader.onload=()=>{
   try{
    const data=JSON.parse(reader.result);
-   if(!data||data.app!=='RS.Tailors'||!Array.isArray(data.customers)||!Array.isArray(data.orders)){
+   if(!data||data.app!=='RS.Tailors'||!Array.isArray(data.customers)||!Array.isArray(data.orders)||(data.transactions!==undefined&&!Array.isArray(data.transactions))){
     throw new Error('এটি RS.Tailors-এর সঠিক ব্যাকআপ ফাইল নয়');
    }
    if(!confirm('সতর্কতা: বর্তমান কাস্টমার ও অর্ডারের তথ্য ব্যাকআপের তথ্য দিয়ে প্রতিস্থাপন হবে। আগে বর্তমান তথ্যের ব্যাকআপ নিয়েছেন তো? পুনরুদ্ধার করবেন?'))return;
    const oldCustomers=localStorage.getItem('rst_customers');
    const oldOrders=localStorage.getItem('rst_orders');
+   const oldTransactions=localStorage.getItem('rst_transactions');
    try{
     localStorage.setItem('rst_customers',JSON.stringify(data.customers));
     localStorage.setItem('rst_orders',JSON.stringify(data.orders));
+    localStorage.setItem('rst_transactions',JSON.stringify(data.transactions||[]));
     customers=JSON.parse(localStorage.getItem('rst_customers')||'[]');
     orders=JSON.parse(localStorage.getItem('rst_orders')||'[]');
+    transactions=JSON.parse(localStorage.getItem('rst_transactions')||'[]');
    }catch(storageError){
     if(oldCustomers===null)localStorage.removeItem('rst_customers');else localStorage.setItem('rst_customers',oldCustomers);
     if(oldOrders===null)localStorage.removeItem('rst_orders');else localStorage.setItem('rst_orders',oldOrders);
+    if(oldTransactions===null)localStorage.removeItem('rst_transactions');else localStorage.setItem('rst_transactions',oldTransactions);
     throw storageError;
    }
    update();
