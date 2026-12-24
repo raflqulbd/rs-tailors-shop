@@ -59,7 +59,7 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 <div class="stats">
 <div class="stat"><small>মোট অর্ডার</small><strong id="totalOrders">0</strong></div>
 <div class="stat"><small>মোট বিল</small><strong id="totalBill">৳0</strong></div>
-<div class="stat"><small>জমা টাকা</small><strong id="totalPaid">৳0</strong></div>
+<div class="stat clickable" role="button" tabindex="0" onclick="showTab('paid')" onkeydown="if(event.key==='Enter'||event.key===' ')showTab('paid')"><small>জমা টাকা · তালিকা দেখতে চাপ দিন</small><strong id="totalPaid">৳0</strong></div>
 <div class="stat clickable" role="button" tabindex="0" onclick="showTab('dues')" onkeydown="if(event.key==='Enter'||event.key===' ')showTab('dues')"><small>বাকি টাকা · তালিকা দেখতে চাপ দিন</small><strong id="totalDue">৳0</strong></div>
 </div>
 
@@ -153,6 +153,7 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 </section>
 
 <section id="dues" class="view"><div class="panel"><h2>যাদের টাকা বাকি আছে</h2><p>শুধু যেসব কাস্টমারের টাকা এখনো পাওনা আছে, তাদের তালিকা এখানে দেখা যাবে।</p><div id="dueCustomers"></div></div></section>
+<section id="paid" class="view"><div class="panel"><h2>যেসব কাস্টমার টাকা জমা দিয়েছেন</h2><p>প্রতিটি কাস্টমারের অর্ডারে মোট কত টাকা জমা হয়েছে, এখানে দেখা যাবে।</p><div id="paidCustomers"></div></div></section>
 <footer>RS.Tailors | Rafiqul Islam</footer>
 </main>
 
@@ -210,6 +211,7 @@ if(btn)btn.classList.add('active');
 if(id==='order'){fillCustomers();loadOrderMeasures();}
 if(id==='list')renderOrders();
 if(id==='dues')renderDueCustomers();
+if(id==='paid')renderPaidCustomers();
 }
 
 
@@ -307,6 +309,21 @@ $('orders').innerHTML=foundCustomers.length?foundCustomers.map(c=>{
  </details>`;
 }).join(''):'কোনো কাস্টমার পাওয়া যায়নি।';
 }
+function renderPaidCustomers(){
+ const payers=customers.map(c=>{
+  const list=orders.filter(o=>o.cid===c.id);
+  const paid=list.reduce((sum,o)=>sum+Number(o.paid||0),0);
+  const bill=list.reduce((sum,o)=>sum+Number(o.bill||0),0);
+  return {customer:c,paid,bill,count:list.length};
+ }).filter(x=>x.paid>0).sort((a,b)=>b.paid-a.paid);
+ $('paidCustomers').innerHTML=payers.length?payers.map(x=>
+  '<div class="item"><b>'+esc(x.customer.name)+'</b>'+
+  '<p>মোবাইল: '+esc(x.customer.phone)+'</p>'+
+  '<p>মোট অর্ডার: '+x.count+'টি | মোট বিল: ৳'+x.bill+'</p>'+
+  '<p><strong>মোট জমা দিয়েছেন: ৳'+x.paid+'</strong></p></div>'
+ ).join(''):'<p>এখনো কোনো কাস্টমারের জমা টাকা নেই।</p>';
+}
+
 function renderDueCustomers(){
  const debtors=customers.map(c=>{
   const list=orders.filter(o=>o.cid===c.id);
