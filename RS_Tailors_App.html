@@ -86,6 +86,7 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 
 <nav>
 <button class="active" onclick="showTab('home',this)">হোম</button>
+<button onclick="showTab('reports',this)">হিসাব রিপোর্ট</button>
 <button onclick="showTab('customer',this)">নতুন কাস্টমার</button>
 <button onclick="showTab('order',this)">নতুন অর্ডার</button>
 <button onclick="showTab('list',this)">অর্ডার খুঁজুন</button>
@@ -93,6 +94,10 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 <button onclick="showTab('backup',this)">ব্যাকআপ</button>
 </nav>
 
+<section id="reports" class="view">
+<div class="panel"><h2>দোকানের হিসাব রিপোর্ট</h2><p>তারিখ অনুযায়ী অর্ডার, জমা ও বাকি টাকার হিসাব দেখুন।</p>
+<label>শুরুর তারিখ</label><input id="reportFrom" type="date"><label>শেষ তারিখ</label><input id="reportTo" type="date">
+<button class="primary" onclick="renderReports()">রিপোর্ট দেখুন</button><button class="secondary" onclick="printReport()">রিপোর্ট প্রিন্ট করুন</button><div id="reportResults"></div></div></section>
 <section id="home" class="view active">
 <div class="panel">
 <h2>স্বাগতম!</h2>
@@ -297,6 +302,7 @@ if(id==='list')renderOrders();
 if(id==='work')renderWorkOrders();
 if(id==='dues')renderDueCustomers();
 if(id==='paid')renderPaidCustomers();
+if(id==='reports')renderReports();
 if(id==='backup')$('backupStatus').textContent='সর্বশেষ ব্যাকআপের আগে ডাউনলোড করে রাখুন।';
 }
 
@@ -459,6 +465,7 @@ $('orders').innerHTML=foundCustomers.length?foundCustomers.map(c=>{
  <p>মোট অর্ডারের বিল: ৳${bill} | অর্ডারে জমা: ৳${paid}</p>
  <p><b>আগের বাকি: ৳${oldDue}</b></p>
  <div class="actions"><button class="secondary" onclick="addCustomerPayment(${c.id})">কাস্টমারের টাকা জমা নিন</button></div>
+ <div class="actions"><button class="secondary" onclick="printCustomerLedger(${c.id})">কাস্টমারের খাতা প্রিন্ট</button></div>
  <h3>টাকা জমার ইতিহাস</h3>
  ${(()=>{const tx=transactions.filter(t=>t.cid===c.id).slice().reverse();return tx.length?tx.map(t=>'<div class="item"><b>৳'+Number(t.amount||0)+'</b><p>তারিখ ও সময়: '+esc(new Date(t.dateTime).toLocaleString('bn-BD'))+'</p><p>'+esc(t.description||'টাকা জমা')+'</p>'+(t.allocations?.length?'<p>'+t.allocations.map(a=>esc(a.type)+': ৳'+Number(a.amount)).join(' | ')+'</p>':'')+'</div>').join(''):'<p>নতুন জমার ইতিহাস এখনো নেই। আগের জমার তথ্য অর্ডারের হিসাবে আছে।</p>';})()}
 
@@ -467,7 +474,7 @@ $('orders').innerHTML=foundCustomers.length?foundCustomers.map(c=>{
  <p>মোট টাকা: ৳${o.bill} | জমা: ৳${o.paid} | বাকি: ৳${o.due}</p>
  <p>বিবরণ: ${esc(o.note||'নেই')}</p>
  ${getOrderItems(o).map(it=>`<div class="measure-view"><b>${esc(it.type)} — ${Number(it.qty)||1} পিসের মাপ (ইঞ্চি)</b><div>${Object.entries(it.measurements||{}).map(([k,v])=>'<span>'+esc(k)+': '+esc(v)+'″</span>').join('')||'মাপ সংরক্ষিত নেই'}</div></div>`).join('')}
- <div class="actions"><button onclick="editOrder(${o.id})">সম্পাদনা</button><button onclick="sms(${o.id})">SMS</button><button class="secondary" onclick="addPayment(${o.id})">জমা নিন</button><button class="danger" onclick="deleteOrder(${o.id})">অর্ডার মুছুন</button></div></div>`).join(''):'<p>এখনো কোনো অর্ডার নেই।</p>'}
+ <div class="actions"><button class="secondary" onclick="printOrderReceipt(${o.id})">রসিদ প্রিন্ট</button><button onclick="editOrder(${o.id})">সম্পাদনা</button><button onclick="sms(${o.id})">SMS</button><button class="secondary" onclick="addPayment(${o.id})">জমা নিন</button><button class="danger" onclick="deleteOrder(${o.id})">অর্ডার মুছুন</button></div></div>`).join(''):'<p>এখনো কোনো অর্ডার নেই।</p>'}
  </details>`;
 }).join(''):'কোনো কাস্টমার পাওয়া যায়নি।';
 }
@@ -544,6 +551,37 @@ function renderDueCustomers(){
   '<p><strong>মোট পাওনা: ৳'+x.total+'</strong></p><button class="secondary" onclick="addCustomerPayment('+x.customer.id+')">টাকা জমা নিন</button></div>'
  ).join(''):(q?'<p>এই নামে বা নম্বরে কোনো বাকি কাস্টমার পাওয়া যায়নি।</p>':'<p>আলহামদুলিল্লাহ, এখন কারও টাকা বাকি নেই।</p>');
 }
+function printDocument(title,body){
+ const w=window.open('','_blank');
+ if(!w){alert('প্রিন্ট চালু হয়নি। ব্রাউজারের পপ-আপ অনুমতি দিন।');return;}
+ w.document.write('<!doctype html><html lang="bn"><meta charset="utf-8"><title>'+esc(title)+'</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h1,h2{text-align:center}table{width:100%;border-collapse:collapse;margin:16px 0}td,th{border:1px solid #999;padding:8px;text-align:left}.muted{color:#555}button{padding:8px 16px}@media print{button{display:none}}</style><body><h1>RS.Tailors</h1><p style="text-align:center">Rafiqul Islam</p><h2>'+esc(title)+'</h2>'+body+'<p class="muted" style="text-align:center;margin-top:35px">ধন্যবাদ — RS.Tailors</p><button onclick="window.print()">প্রিন্ট করুন</button></body></html>');
+ w.document.close();
+}
+function printCustomerLedger(cid){
+ const c=customers.find(x=>x.id===cid);if(!c)return;
+ const list=orders.filter(o=>o.cid===cid);
+ const tx=transactions.filter(t=>t.cid===cid).slice().sort((a,b)=>String(a.dateTime).localeCompare(String(b.dateTime)));
+ const body='<p><b>কাস্টমার:</b> '+esc(c.name)+' | <b>মোবাইল:</b> '+esc(c.phone)+'</p><p><b>ঠিকানা/নোট:</b> '+esc(c.note||'নেই')+'</p><table><tr><th>তারিখ</th><th>অর্ডার</th><th>বিল</th><th>জমা</th><th>বাকি</th></tr>'+list.map(o=>'<tr><td>'+esc(o.date||'')+'</td><td>'+getOrderItems(o).map(i=>esc(i.type)+' '+(Number(i.qty)||1)+' পিস').join(', ')+'</td><td>৳'+Number(o.bill||0)+'</td><td>৳'+Number(o.paid||0)+'</td><td>৳'+Number(o.due||0)+'</td></tr>').join('')+'</table><p>আগের বাকি: ৳'+(Number(c.previousDue)||0)+'</p><h3>জমার ইতিহাস</h3><table><tr><th>তারিখ ও সময়</th><th>বিবরণ</th><th>জমা</th></tr>'+tx.map(t=>'<tr><td>'+esc(new Date(t.dateTime).toLocaleString('bn-BD'))+'</td><td>'+esc(t.description||'টাকা জমা')+'</td><td>৳'+Number(t.amount||0)+'</td></tr>').join('')+'</table><h3>বর্তমান মোট পাওনা: ৳'+((Number(c.previousDue)||0)+list.reduce((s,o)=>s+Number(o.due||0),0))+'</h3>';
+ printDocument('কাস্টমারের হিসাব খাতা',body);
+}
+function printOrderReceipt(id){
+ const o=orders.find(x=>x.id===id);if(!o)return;
+ const c=customers.find(x=>x.id===o.cid);
+ const body='<p><b>রসিদ নং:</b> '+o.id+' | <b>তারিখ:</b> '+esc(o.date||'')+'</p><p><b>কাস্টমার:</b> '+esc(c?.name||o.name)+' | <b>মোবাইল:</b> '+esc(c?.phone||o.phone)+'</p><table><tr><th>পোশাক</th><th>পিস</th></tr>'+getOrderItems(o).map(i=>'<tr><td>'+esc(i.type)+'</td><td>'+Number(i.qty||1)+'</td></tr>').join('')+'</table><p>ডেলিভারি: '+esc(o.delivery||'নির্ধারিত নয়')+'</p><p>মোট বিল: ৳'+Number(o.bill||0)+'</p><p>জমা: ৳'+Number(o.paid||0)+'</p><h3>বাকি: ৳'+Number(o.due||0)+'</h3><p>বিবরণ: '+esc(o.note||'নেই')+'</p>';
+ printDocument('অর্ডার রসিদ',body);
+}
+function renderReports(){
+ const from=$('reportFrom').value,to=$('reportTo').value;
+ const inRange=d=>(!from||String(d||'')>=from)&&(!to||String(d||'')<=to);
+ const os=orders.filter(o=>inRange(o.date));
+ const ts=transactions.filter(t=>inRange(String(t.dateTime||'').slice(0,10)));
+ const bill=os.reduce((s,o)=>s+Number(o.bill||0),0);
+ const orderAdvance=os.reduce((s,o)=>s+Number(o.paid||0),0);
+ const extraPayments=ts.reduce((s,t)=>s+Number(t.amount||0),0);
+ const due=os.reduce((s,o)=>s+Number(o.due||0),0);
+ $('reportResults').innerHTML='<div class="item"><p>অর্ডার: <b>'+os.length+'টি</b></p><p>মোট বিল: <b>৳'+bill+'</b></p><p>অর্ডারের জমা: <b>৳'+orderAdvance+'</b></p><p>নির্বাচিত সময়ে জমার লেনদেন: <b>৳'+extraPayments+'</b></p><p>নির্বাচিত অর্ডারের বর্তমান বাকি: <b>৳'+due+'</b></p><p class="muted">নোট: অর্ডারের জমা ও লেনদেনের টাকা আলাদা দেখানো হয়েছে; একসঙ্গে যোগ করলে একই টাকা দ্বিগুণ গণনা হতে পারে।</p></div><h3>অর্ডার তালিকা</h3>'+os.map(o=>'<div class="item">'+esc(o.name)+' — '+esc(o.date||'')+' — বিল ৳'+Number(o.bill||0)+' — জমা ৳'+Number(o.paid||0)+' — বাকি ৳'+Number(o.due||0)+'</div>').join('');
+}
+function printReport(){renderReports();printDocument('দোকানের হিসাব রিপোর্ট',$('reportResults').innerHTML);}
 function sms(id){
 let o=orders.find(x=>x.id===id);
 if(!o)return;
