@@ -49,13 +49,31 @@ h3{font-size:16px}
 .actions button{flex:1}
 hr{border:0;border-top:1px solid #ddd;margin:15px 0}
 footer{text-align:center;color:#777;padding:20px;font-size:12px}
+
+#loginGate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px;background:#f4f2ee}
+#loginCard{width:100%;max-width:420px;background:#fff;border-radius:16px;padding:24px;box-shadow:0 8px 30px #00000012}
+#loginCard h2{margin:0 0 8px}
+#loginCard p{color:#666;line-height:1.5}
+#loginError{color:#a83232;min-height:22px;font-size:14px}
+#appShell{display:none}
+#cloudBar{font-size:12px;color:#d7f5e8;margin-top:7px}
 </style>
 </head>
 <body>
+<div id="loginGate"><div id="loginCard">
+<h2>RS.Tailors · মালিকের প্রবেশ</h2>
+<p>আপনার নির্ধারিত ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন। নতুন অ্যাকাউন্ট খোলার সুবিধা নেই।</p>
+<form id="ownerLoginForm">
+<label for="ownerEmail">ইমেইল</label><input id="ownerEmail" type="email" autocomplete="username" required placeholder="আপনার ইমেইল">
+<label for="ownerPassword">পাসওয়ার্ড</label><input id="ownerPassword" type="password" autocomplete="current-password" required placeholder="পাসওয়ার্ড">
+<button class="primary" id="ownerLoginButton" type="submit">লগইন করুন</button>
+</form><div id="loginError" role="alert"></div>
+</div></div>
+<div id="appShell">
 
 <header>
 <h1>RS.Tailors</h1>
-<p>দোকান ব্যবস্থাপনা</p>
+<p>দোকান ব্যবস্থাপনা</p><div id="cloudBar">ক্লাউড সংযোগ প্রস্তুত হচ্ছে…</div>
 </header>
 
 <main>
@@ -167,11 +185,18 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 <p id="backupStatus" aria-live="polite"></p>
 </div>
 </section>
-<footer>RS.Tailors | Rafiqul Islam</footer>
+<footer>RS.Tailors | Rafiqul Islam<br><button type="button" class="secondary" onclick="ownerLogout()">লগআউট</button></footer>
 </main>
+</div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+// RS_TAILORS_CLOUD_AUTH_V1
 const $=id=>document.getElementById(id);
+const SUPABASE_URL='https://xgvwsrvitzbpdzmoovda.supabase.co';
+const SUPABASE_KEY='sb_publishable_qE8IKfUUUc8slit20lLL_Q_Vee_Qcvq';
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let cloudSession=null,cloudReady=false,cloudSyncTimer=null;
 let customers=JSON.parse(localStorage.getItem('rst_customers')||'[]');
 let orders=JSON.parse(localStorage.getItem('rst_orders')||'[]');
 let transactions=JSON.parse(localStorage.getItem('rst_transactions')||'[]');
@@ -216,6 +241,50 @@ function save(){
 localStorage.setItem('rst_customers',JSON.stringify(customers));
 localStorage.setItem('rst_orders',JSON.stringify(orders));
 localStorage.setItem('rst_transactions',JSON.stringify(transactions));
+if(cloudSession&&cloudReady){clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(syncCloudNow,500);}
+}
+async function syncCloudNow(){
+if(!cloudSession||!cloudReady)return;
+$('cloudBar').textContent='ক্লাউডে তথ্য সংরক্ষণ হচ্ছে…';
+const payload={user_id:cloudSession.user.id,customers,orders,transactions,updated_at:new Date().toISOString()};
+const {error}=await supabaseClient.from('rs_tailors_backup').upsert(payload,{onConflict:'user_id'});
+if(error){$('cloudBar').textContent='ক্লাউডে সংরক্ষণ হয়নি। ইন্টারনেট পরীক্ষা করুন।';console.error('Cloud sync:',error.message);return;}
+$('cloudBar').textContent='ক্লাউডে সংরক্ষিত · '+new Date().toLocaleString('bn-BD');
+}
+function mergeById(localList,cloudList){
+const map=new Map();
+(Array.isArray(cloudList)?cloudList:[]).forEach(x=>map.set(String(x.id),x));
+(Array.isArray(localList)?localList:[]).forEach(x=>map.set(String(x.id),x));
+return [...map.values()];
+}
+async function loadCloudData(){
+cloudReady=false;$('cloudBar').textContent='ক্লাউডের হিসাব আনা হচ্ছে…';
+const {data,error}=await supabaseClient.from('rs_tailors_backup').select('customers,orders,transactions').eq('user_id',cloudSession.user.id).maybeSingle();
+if(error)throw error;
+if(data){customers=mergeById(customers,data.customers);orders=mergeById(orders,data.orders);transactions=mergeById(transactions,data.transactions);}
+cloudReady=true;save();update();await syncCloudNow();
+}
+async function ownerLogin(event){
+event.preventDefault();const b=$('ownerLoginButton'),e=$('loginError');
+b.disabled=true;b.textContent='লগইন হচ্ছে…';e.textContent='';
+const {data,error}=await supabaseClient.auth.signInWithPassword({email:$('ownerEmail').value.trim(),password:$('ownerPassword').value});
+b.disabled=false;b.textContent='লগইন করুন';
+if(error){e.textContent='লগইন হয়নি। ইমেইল ও পাসওয়ার্ড ঠিক আছে কি না দেখুন।';return;}
+cloudSession=data.session;$('loginGate').style.display='none';$('appShell').style.display='block';
+try{await loadCloudData();}catch(err){$('cloudBar').textContent='ক্লাউড সংযোগে সমস্যা। ইন্টারনেট পরীক্ষা করুন।';console.error(err);}
+}
+async function ownerLogout(){
+if(!confirm('লগআউট করবেন?'))return;
+await supabaseClient.auth.signOut();cloudSession=null;cloudReady=false;
+$('appShell').style.display='none';$('loginGate').style.display='flex';
+}
+$('ownerLoginForm').addEventListener('submit',ownerLogin);
+async function initializeOwnerApp(){
+const {data,error}=await supabaseClient.auth.getSession();
+if(error){$('loginError').textContent='লগইন ব্যবস্থা চালু করা যায়নি। পেজ রিফ্রেশ করুন।';return;}
+if(!data.session)return;
+cloudSession=data.session;$('loginGate').style.display='none';$('appShell').style.display='block';
+try{await loadCloudData();}catch(err){$('cloudBar').textContent='ক্লাউডের তথ্য আনা যায়নি। পেজ রিফ্রেশ করুন।';console.error(err);}
 }
 
 function showTab(id,btn){
@@ -601,6 +670,7 @@ renderPaidCustomers();
 $('oDate').value=new Date().toISOString().slice(0,10);
 loadOrderMeasures();
 update();
+initializeOwnerApp();
 </script>
 </body>
 </html>
