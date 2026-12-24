@@ -90,6 +90,8 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 <input id="cPhone" type="tel" placeholder="01XXXXXXXXX">
 <label>ঠিকানা / নোট</label>
 <textarea id="cNote" placeholder="ঠিকানা বা অন্য তথ্য"></textarea>
+<label>আগের বাকি টাকা (শুধু পুরোনো কাস্টমারের ক্ষেত্রে)</label>
+<input id="cPreviousDue" type="number" min="0" placeholder="0">
 
 <h3>কাস্টমারের পোশাকভিত্তিক মাপ (ইঞ্চি)</h3>
 <p>যে পোশাকের মাপ নেবেন, সেটি নির্বাচন করে মাপ লিখুন। অন্য পোশাকের মাপও পরে যোগ করতে পারবেন।</p>
@@ -122,6 +124,8 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 <div id="orderMeasureFields" class="measure"></div>
 <p id="measureHint">কাস্টমার ও পোশাক নির্বাচন করলে সংরক্ষিত মাপ এখানে দেখা যাবে।</p>
 </div>
+<label>কত পিস</label>
+<input id="oQty" type="number" min="1" step="1" value="1">
 <label>অর্ডারের বিবরণ</label>
 <textarea id="oNote" placeholder="কাপড়, ডিজাইন বা বিশেষ নির্দেশনা"></textarea>
 <label>অর্ডারের তারিখ</label>
@@ -138,7 +142,8 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 
 <section id="list" class="view">
 <div class="panel">
-<h2>অর্ডার খুঁজুন</h2>
+<h2>কাস্টমারের খাতা</h2>
+<p>নাম বা মোবাইল নম্বর দিয়ে খুঁজুন। কাস্টমারের নামে চাপ দিলে সব অর্ডার ও টাকার হিসাব দেখা যাবে।</p>
 <input id="search" placeholder="নাম বা মোবাইল নম্বর লিখুন" oninput="renderOrders()">
 <div id="orders"></div>
 </div>
@@ -213,11 +218,12 @@ const measurements=existing?.measurements||{};
 measurements[$('cMeasureType').value]=readMeasureInputs('customerMeasureFields');
 if(existing){
  existing.name=name;existing.note=$('cNote').value;existing.measurements=measurements;
+ if($('cPreviousDue').value!=='' && !existing.previousDue) existing.previousDue=Number($('cPreviousDue').value)||0;
 }else{
- customers.push({id:Date.now(),name,phone,note:$('cNote').value,measurements});
+ customers.push({id:Date.now(),name,phone,note:$('cNote').value,measurements,previousDue:Number($('cPreviousDue').value)||0});
 }
 save();
-['cName','cPhone','cNote'].forEach(id=>$(id).value='');
+['cName','cPhone','cNote','cPreviousDue'].forEach(id=>$(id).value='');
 $('customerMeasureFields').innerHTML='';renderCustomerMeasureFields();
 update();
 alert('কাস্টমার সংরক্ষণ হয়েছে');
@@ -248,12 +254,12 @@ if(!customer){alert('কাস্টমার নির্বাচন করু
 if(!bill||bill<0||paid<0||paid>bill){alert('বিল ও অগ্রিমের টাকা সঠিকভাবে দিন');return}
 orders.push({
 id:Date.now(),cid,name:customer.name,phone:customer.phone,
-type:$('oType').value,measurements:readMeasureInputs('orderMeasureFields'),note:$('oNote').value,
+type:$('oType').value,qty:Math.max(1,Number($('oQty').value)||1),measurements:readMeasureInputs('orderMeasureFields'),note:$('oNote').value,
 date:$('oDate').value,delivery:$('oDelivery').value,
 bill,paid,due:bill-paid
 });
 save();
-['oNote','oDate','oDelivery','oBill','oPaid'].forEach(id=>$(id).value='');
+['oNote','oDate','oDelivery','oBill','oPaid'].forEach(id=>$(id).value='');$('oQty').value=1;
 update();
 alert('অর্ডার সংরক্ষণ হয়েছে');
 showTab('home');
@@ -267,27 +273,28 @@ return String(s??'').replace(/[&<>"']/g,c=>({
 
 function renderOrders(){
 let q=$('search').value.toLowerCase().trim();
-let found=orders.filter(o=>
-o.name.toLowerCase().includes(q)||o.phone.includes(q)
-).reverse();
-
-$('orders').innerHTML=found.length?found.map(o=>`
-<div class="item">
-<strong>${esc(o.name)}</strong>
-<p>মোবাইল: ${esc(o.phone)}</p>
-<p>পোশাক: ${esc(o.type)}</p>
-<p>অর্ডার: ${esc(o.date||'নেই')} | ডেলিভারি: ${esc(o.delivery||'নেই')}</p>
-<p>মোট বিল: ৳${o.bill} | জমা: ৳${o.paid} | বাকি: ৳${o.due}</p>
-<p>${esc(o.note)}</p>
-<div class="measure-view"><b>পোশাকের মাপ (ইঞ্চি)</b><div>${Object.entries(o.measurements||{}).map(([k,v])=>'<span>'+esc(k)+': '+esc(v)+'″</span>').join('')||'এই অর্ডারে মাপ সংরক্ষিত নেই'}</div></div>
-<div class="actions">
-<button onclick="sms(${o.id})">SMS</button>
-<button class="secondary" onclick="addPayment(${o.id})">জমা নিন</button>
-<button class="danger" onclick="deleteOrder(${o.id})">মুছুন</button>
-</div>
-</div>`).join(''):'কোনো অর্ডার পাওয়া যায়নি।';
+let foundCustomers=customers.filter(c=>c.name.toLowerCase().includes(q)||String(c.phone||'').includes(q)).reverse();
+$('orders').innerHTML=foundCustomers.length?foundCustomers.map(c=>{
+ const list=orders.filter(o=>o.cid===c.id);
+ const oldDue=Number(c.previousDue)||0;
+ const bill=list.reduce((a,o)=>a+Number(o.bill||0),0);
+ const paid=list.reduce((a,o)=>a+Number(o.paid||0),0);
+ const orderDue=list.reduce((a,o)=>a+Number(o.due||0),0);
+ const totalDue=oldDue+orderDue;
+ return `<details class="item">
+ <summary style="cursor:pointer;list-style:none"><strong>${esc(c.name)}</strong><p>মোবাইল: ${esc(c.phone)}</p><p>অর্ডার: ${list.length}টি | আগের বাকি: ৳${oldDue} | বর্তমান বাকি: ৳${orderDue}</p><p><b>সর্বমোট বাকি: ৳${totalDue}</b></p></summary>
+ <hr><p>ঠিকানা / নোট: ${esc(c.note||'নেই')}</p>
+ <p>মোট অর্ডারের বিল: ৳${bill} | অর্ডারে জমা: ৳${paid}</p>
+ <p><b>আগের বাকি: ৳${oldDue}</b></p>
+ ${list.length?list.slice().reverse().map(o=>`<div class="item"><b>${esc(o.type)} — ${Number(o.qty)||1} পিস</b>
+ <p>অর্ডারের তারিখ: ${esc(o.date||'নেই')} | ডেলিভারি: ${esc(o.delivery||'নেই')}</p>
+ <p>মোট টাকা: ৳${o.bill} | জমা: ৳${o.paid} | বাকি: ৳${o.due}</p>
+ <p>বিবরণ: ${esc(o.note||'নেই')}</p>
+ <div class="measure-view"><b>জামার মাপ (ইঞ্চি)</b><div>${Object.entries(o.measurements||{}).map(([k,v])=>'<span>'+esc(k)+': '+esc(v)+'″</span>').join('')||'মাপ সংরক্ষিত নেই'}</div></div>
+ <div class="actions"><button onclick="sms(${o.id})">SMS</button><button class="secondary" onclick="addPayment(${o.id})">জমা নিন</button><button class="danger" onclick="deleteOrder(${o.id})">অর্ডার মুছুন</button></div></div>`).join(''):'<p>এখনো কোনো অর্ডার নেই।</p>'}
+ </details>`;
+}).join(''):'কোনো কাস্টমার পাওয়া যায়নি।';
 }
-
 function sms(id){
 let o=orders.find(x=>x.id===id);
 if(!o)return;
@@ -315,9 +322,8 @@ function update(){
 $('totalOrders').textContent=orders.length;
 $('totalBill').textContent='৳'+orders.reduce((a,o)=>a+o.bill,0);
 $('totalPaid').textContent='৳'+orders.reduce((a,o)=>a+o.paid,0);
-$('totalDue').textContent='৳'+orders.reduce((a,o)=>a+o.due,0);
-$('recent').innerHTML=orders.length?
-orders.slice(-3).reverse().map(o=>`<div class="item"><b>${esc(o.name)}</b><p>${esc(o.type)} | বাকি ৳${o.due}</p></div>`).join(''):'এখনো কোনো অর্ডার নেই।';
+$('totalDue').textContent='৳'+(orders.reduce((a,o)=>a+o.due,0)+customers.reduce((a,c)=>a+(Number(c.previousDue)||0),0));
+$('recent').innerHTML=orders.length?orders.slice(-3).reverse().map(o=>`<div class="item"><b>${esc(o.name)}</b><p>${esc(o.type)} | ${Number(o.qty)||1} পিস | বাকি ৳${o.due}</p></div>`).join(''):'এখনো কোনো অর্ডার নেই।';
 fillCustomers();
 renderOrders();
 }
