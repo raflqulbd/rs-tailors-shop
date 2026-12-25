@@ -557,13 +557,18 @@ function renderDueCustomers(){
    .filter(x=>x.customer.name.toLowerCase().includes(q)||String(x.customer.phone||'').toLowerCase().includes(q))
    .sort((a,b)=>b.total-a.total);
  $('dueResultCount').textContent=q?'খুঁজে পাওয়া বাকি কাস্টমার: '+debtors.length+' জন':'মোট বাকি কাস্টমার: '+debtors.length+' জন';
- $('dueCustomers').innerHTML=debtors.length?debtors.map(x=>
-  '<div class="item"><b>'+esc(x.customer.name)+'</b>'+
-  '<p>মোবাইল: '+esc(x.customer.phone)+'</p>'+
-  '<p>আগের বাকি: ৳'+x.oldDue+'</p>'+
-  '<p>বর্তমান অর্ডারের বাকি: ৳'+x.orderDue+'</p>'+
-  '<p><strong>মোট পাওনা: ৳'+x.total+'</strong></p><div class="actions three-actions"><button onclick="smsCustomer('+x.customer.id+')">SMS তাগাদা পাঠান</button><button class="secondary" onclick="addCustomerPayment('+x.customer.id+')">টাকা জমা নিন</button><button class="secondary" onclick="addCustomerDue('+x.customer.id+')">বাকি নিল</button></div></div>'
- ).join(''):(q?'<p>এই নামে বা নম্বরে কোনো বাকি কাস্টমার পাওয়া যায়নি।</p>':'<p>আলহামদুলিল্লাহ, এখন কারও টাকা বাকি নেই।</p>');
+ $('dueCustomers').innerHTML=debtors.length?debtors.map(x=>{
+  const cid=x.customer.id;
+  const history=transactions.filter(t=>t.cid===cid).slice().sort((a,b)=>String(b.dateTime||'').localeCompare(String(a.dateTime||'')));
+  const historyHtml=history.length?history.map(t=>{
+   const when=t.dateTime?new Date(t.dateTime).toLocaleString('bn-BD',{dateStyle:'long',timeStyle:'short'}):'তারিখ/সময় সংরক্ষিত নেই';
+   const label=t.kind==='due'?'নতুন বাকি যোগ':t.kind==='order'?'অর্ডারে টাকা জমা':'বাকি থেকে টাকা জমা';
+   return '<div class="item"><b>'+label+': ৳'+Number(t.amount||0)+'</b><p>তারিখ ও সময়: '+esc(when)+'</p><p>'+esc(t.description||'লেনদেন')+'</p>'+(t.allocations?.length?'<p>'+t.allocations.map(a=>esc(a.type)+': ৳'+Number(a.amount||0)).join(' | ')+'</p>':'')+'</div>';
+  }).join(''):'<p>এখনো কোনো জমা বা নতুন বাকি যোগের লেনদেনের ইতিহাস নেই।</p>';
+  const list=orders.filter(o=>o.cid===cid).slice().reverse();
+  const orderHtml=list.length?list.map(o=>'<div class="item"><b>অর্ডার — '+esc(o.date||'তারিখ নেই')+'</b><p>বিল: ৳'+Number(o.bill||0)+' | জমা: ৳'+Number(o.paid||0)+' | বাকি: ৳'+Number(o.due||0)+'</p><p>ডেলিভারি: '+esc(o.delivery||'নির্ধারিত নয়')+'</p></div>').join(''):'<p>কোনো অর্ডার নেই।</p>';
+  return '<div class="item"><details><summary style="cursor:pointer;list-style:none"><b>'+esc(x.customer.name)+'</b><p>মোবাইল: '+esc(x.customer.phone)+'</p><p>আগের বাকি: ৳'+x.oldDue+'</p><p>বর্তমান অর্ডারের বাকি: ৳'+x.orderDue+'</p><p><strong>মোট পাওনা: ৳'+x.total+'</strong></p><span style="color:#087b58;font-weight:bold">নামের ওপর চাপ দিয়ে সম্পূর্ণ হিসাব ও জমার তারিখ-সময় দেখুন ▾</span></summary><hr><h3>জমা ও নতুন বাকি যোগের ইতিহাস</h3>'+historyHtml+'<h3>অর্ডারের হিসাব</h3>'+orderHtml+'<p><strong>বর্তমান মোট পাওনা: ৳'+x.total+'</strong></p><button class="secondary" onclick="printCustomerLedger('+cid+')">কাস্টমারের খাতা প্রিন্ট</button></details><div class="actions three-actions"><button onclick="smsCustomer('+cid+')">SMS তাগাদা পাঠান</button><button class="secondary" onclick="addCustomerPayment('+cid+')">টাকা জমা নিন</button><button class="secondary" onclick="addCustomerDue('+cid+')">বাকি নিল</button></div></div>';
+ }).join(''):(q?'<p>এই নামে বা নম্বরে কোনো বাকি কাস্টমার পাওয়া যায়নি।</p>':'<p>আলহামদুলিল্লাহ, এখন কারও টাকা বাকি নেই।</p>');
 }
 function printDocument(title,body){
  const w=window.open('','_blank');
