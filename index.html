@@ -525,6 +525,7 @@ function renderWorkOrders(){
    garmentDetails+
    '<div class="item" style="background:#f7f7f7"><b>পুরো অর্ডারের টাকার হিসাব (একবারই)</b>'+
    '<p>মোট বিল: ৳'+bill+'</p><p>জমা টাকা: ৳'+paid+'</p><p><strong>বাকি টাকা: ৳'+due+'</strong></p></div>'+
+   '<div class="actions"><button class="danger" onclick="deleteOrder('+o.id+')">এই অর্ডারটি ডিলিট করুন</button></div>'+
    '</details></div>';
  }).join(''):'<p>এখনো কোনো অর্ডার পাওয়া যায়নি।</p>';
 }
@@ -718,9 +719,14 @@ function addCustomerPayment(cid){
 }
 
 function deleteOrder(id){
-if(!confirm('এই অর্ডারটি মুছতে চান?'))return;
-orders=orders.filter(o=>o.id!==id);
-save();update();
+ const o=orders.find(x=>x.id===id);
+ if(!o)return;
+ const c=customers.find(x=>x.id===o.cid);
+ const label=(c?.name||o.name||'কাস্টমার')+' — '+(o.date||'তারিখ নেই');
+ if(!confirm(label+'-এর এই অর্ডারটি স্থায়ীভাবে ডিলিট করবেন? কাস্টমারের তথ্য ও অন্য অর্ডার মুছবে না।'))return;
+ orders=orders.filter(x=>x.id!==id);
+ save();update();
+ alert('অর্ডারটি ডিলিট হয়েছে। কাস্টমারের তথ্য ও অন্য অর্ডার অক্ষত আছে।');
 }
 
 
