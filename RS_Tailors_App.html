@@ -201,7 +201,7 @@ const $=id=>document.getElementById(id);
 const SUPABASE_URL='https://xgvwsrvitzbpdzmoovda.supabase.co';
 const SUPABASE_KEY='sb_publishable_qE8IKfUUUc8slit20lLL_Q_Vee_Qcvq';
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let cloudSession=null,cloudReady=false,cloudSyncTimer=null;
+let cloudSession=null,cloudReady=false,cloudSyncTimer=null,cloudRetryTimer=null,cloudSyncInFlight=false,cloudSyncPending=false,cloudDirty=false,cloudRetryDelay=5000;
 let customers=JSON.parse(localStorage.getItem('rst_customers')||'[]');
 let orders=JSON.parse(localStorage.getItem('rst_orders')||'[]');
 let transactions=JSON.parse(localStorage.getItem('rst_transactions')||'[]');
@@ -242,20 +242,71 @@ function renderCustomerMeasureFields(){
 $('cMeasureType').innerHTML=Object.keys(garmentMeasures).map(t=>'<option>'+t+'</option>').join('');
 renderCustomerMeasureFields();
 
+function scheduleCloudSync(delay=500){
+if(!cloudSession||!cloudReady)return;
+clearTimeout(cloudSyncTimer);
+cloudSyncTimer=setTimeout(syncCloudNow,delay);
+}
 function save(){
 localStorage.setItem('rst_customers',JSON.stringify(customers));
 localStorage.setItem('rst_orders',JSON.stringify(orders));
 localStorage.setItem('rst_transactions',JSON.stringify(transactions));
-if(cloudSession&&cloudReady){clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(syncCloudNow,500);}
+if(cloudSession&&cloudReady){cloudDirty=true;scheduleCloudSync(500);}
 }
 async function syncCloudNow(){
 if(!cloudSession||!cloudReady)return;
+if(cloudSyncInFlight){cloudSyncPending=true;return;}
+if(!navigator.onLine){
+cloudDirty=true;
+$('cloudBar').textContent='ইন্টারনেট নেই · তথ্য ফোনে আছে, ক্লাউডে পাঠানো বাকি';
+clearTimeout(cloudRetryTimer);
+cloudRetryTimer=setTimeout(syncCloudNow,cloudRetryDelay);
+cloudRetryDelay=Math.min(cloudRetryDelay*2,60000);
+return;
+}
+cloudSyncInFlight=true;
+cloudSyncPending=false;
+const snapshot=JSON.stringify({customers,orders,transactions});
+const payload={user_id:cloudSession.user.id,customers:JSON.parse(JSON.stringify(customers)),orders:JSON.parse(JSON.stringify(orders)),transactions:JSON.parse(JSON.stringify(transactions)),updated_at:new Date().toISOString()};
 $('cloudBar').textContent='ক্লাউডে তথ্য সংরক্ষণ হচ্ছে…';
-const payload={user_id:cloudSession.user.id,customers,orders,transactions,updated_at:new Date().toISOString()};
+let failed=false;
+try{
 const {error}=await supabaseClient.from('rs_tailors_backup').upsert(payload,{onConflict:'user_id'});
-if(error){$('cloudBar').textContent='ক্লাউডে সংরক্ষণ হয়নি। ইন্টারনেট পরীক্ষা করুন।';console.error('Cloud sync:',error.message);return;}
+if(error)throw error;
+cloudDirty=cloudDirty||snapshot!==JSON.stringify({customers,orders,transactions});
+cloudRetryDelay=5000;
+if(cloudDirty||cloudSyncPending){
+$('cloudBar').textContent='নতুন পরিবর্তন পাওয়া গেছে · আবার সংরক্ষণ হচ্ছে…';
+}else{
 $('cloudBar').textContent='ক্লাউডে সংরক্ষিত · '+new Date().toLocaleString('bn-BD');
 }
+}catch(error){
+failed=true;
+cloudDirty=true;
+$('cloudBar').textContent='ক্লাউডে সংরক্ষণ হয়নি · আবার চেষ্টা করা হবে। ইন্টারনেট পরীক্ষা করুন।';
+console.error('Cloud sync:',error.message||error);
+}finally{
+cloudSyncInFlight=false;
+if(failed){
+clearTimeout(cloudRetryTimer);
+cloudRetryTimer=setTimeout(syncCloudNow,cloudRetryDelay);
+cloudRetryDelay=Math.min(cloudRetryDelay*2,60000);
+}else if(cloudDirty||cloudSyncPending){
+cloudDirty=true;
+scheduleCloudSync(300);
+}
+}
+}
+window.addEventListener('online',()=>{
+if(cloudSession&&cloudReady&&cloudDirty){
+clearTimeout(cloudRetryTimer);cloudRetryDelay=5000;scheduleCloudSync(200);
+}
+});
+document.addEventListener('visibilitychange',()=>{
+if(document.visibilityState==='visible'&&cloudSession&&cloudReady&&cloudDirty){
+clearTimeout(cloudRetryTimer);scheduleCloudSync(200);
+}
+});
 function mergeById(localList,cloudList){
 const map=new Map();
 (Array.isArray(cloudList)?cloudList:[]).forEach(x=>map.set(String(x.id),x));
