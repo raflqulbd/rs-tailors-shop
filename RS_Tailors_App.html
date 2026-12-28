@@ -266,6 +266,7 @@ return;
 }
 cloudSyncInFlight=true;
 cloudSyncPending=false;
+cloudDirty=false;
 const snapshot=JSON.stringify({customers,orders,transactions});
 const payload={user_id:cloudSession.user.id,customers:JSON.parse(JSON.stringify(customers)),orders:JSON.parse(JSON.stringify(orders)),transactions:JSON.parse(JSON.stringify(transactions)),updated_at:new Date().toISOString()};
 $('cloudBar').textContent='ক্লাউডে তথ্য সংরক্ষণ হচ্ছে…';
