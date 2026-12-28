@@ -32,6 +32,7 @@ h3{font-size:16px}
 .measure{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .measure input{margin-top:5px}
 .measure-card{background:#fff;border:1px solid #ddd;border-radius:8px;padding:8px}
+.measure-card.measure-full{grid-column:1/-1}
 .measure-card label{display:block}
 .measure-card input{font-size:18px}
 .order-garment{background:#f7f7f7;border:1px solid #ddd;border-radius:10px;padding:12px;margin:12px 0}
@@ -230,7 +231,7 @@ customers.forEach(c=>{
 
 const garmentMeasures={
 'শার্ট':['লম্বা','বুক','পেট','কোমর','কাঁধ','হাতা','গলা','কাফ'],
-'প্যান্ট':['কোমর','হিপ','থাই','হাঁটু','পায়ের মুখ','লম্বা'],
+'প্যান্ট':['লম্বা','হিপ','কোমর','হাঁটু','থাই','পায়ের মুখ'],
 'থ্রি-পিস':['কামিজ লম্বা','বুক','কোমর','হিপ','কাঁধ','হাতা','গলা','সালোয়ার কোমর','সালোয়ার লম্বা','ওড়না'],
 'পাঞ্জাবি':['লম্বা','বুক','পেট','কোমর','কাঁধ','হাতা','গলা','কাফ'],
 'পায়জামা':['কোমর','হিপ','থাই','পায়ের মুখ','লম্বা'],
@@ -240,7 +241,7 @@ const garmentMeasures={
 };
 function makeMeasureInputs(containerId,type,values={},prefix='m'){
  const fields=garmentMeasures[type]||[];
- $(containerId).innerHTML=fields.map((field,i)=>'<div class="measure-card"><label>'+field+'</label><input type="number" step="0.25" min="0" data-measure="'+esc(field)+'" id="'+prefix+i+'" value="'+esc(values[field]||'')+'" placeholder="ইঞ্চি"></div>').join('');
+ $(containerId).innerHTML=fields.map((field,i)=>'<div class="measure-card'+(type==='প্যান্ট'&&field==='লম্বা'?' measure-full':'')+'"><label>'+field+'</label><input type="number" step="0.25" min="0" data-measure="'+esc(field)+'" id="'+prefix+i+'" value="'+esc(values[field]||'')+'" placeholder="ইঞ্চি"></div>').join('');
 }
 function readMeasureInputs(containerId){
  const result={};
@@ -376,7 +377,7 @@ function renderOrderItemForms(items){
   const type=item.type||'শার্ট';
   const values=item.measurements&&Object.keys(item.measurements).length?item.measurements:(customer?.measurements?.[type]||customer?.measures?.[type]||{});
   const options=Object.keys(garmentMeasures).map(t=>'<option value="'+esc(t)+'" '+(t===type?'selected':'')+'>'+esc(t)+'</option>').join('');
-  const fields=garmentMeasures[type].map((field,i)=>'<div class="measure-card"><label>'+esc(field)+'</label><input type="number" step="0.25" min="0" data-measure="'+esc(field)+'" value="'+esc(values[field]||'')+'" placeholder="ইঞ্চি"></div>').join('');
+  const fields=garmentMeasures[type].map((field,i)=>'<div class="measure-card'+(type==='প্যান্ট'&&field==='লম্বা'?' measure-full':'')+'"><label>'+esc(field)+'</label><input type="number" step="0.25" min="0" data-measure="'+esc(field)+'" value="'+esc(values[field]||'')+'" placeholder="ইঞ্চি"></div>').join('');
   return '<div class="order-garment"><h3>পোশাক '+(index+1)+'</h3><label>পোশাকের ধরন</label><select class="garment-type" onchange="changeOrderGarmentType('+index+',this.value)">'+options+'</select><label>কত পিস</label><input class="garment-qty" type="number" min="1" step="1" value="'+(Number(item.qty)||1)+'"><div class="measure-view"><b>'+esc(type)+'-এর মাপ (ইঞ্চি)</b><div class="measure">'+fields+'</div></div>'+(items.length>1?'<button type="button" class="remove-garment" onclick="removeOrderItem('+index+')">এই পোশাক বাদ দিন</button>':'')+'</div>';
  }).join('');
 }
