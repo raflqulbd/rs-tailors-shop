@@ -32,6 +32,7 @@ h3{font-size:16px}
 .measure{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .measure input{margin-top:5px}
 .measure-card{background:#fff;border:1px solid #ddd;border-radius:8px;padding:8px}
+.measure-card.measure-full{grid-column:1/-1}
 .measure-card label{display:block}
 .measure-card input{font-size:18px}
 .order-garment{background:#f7f7f7;border:1px solid #ddd;border-radius:10px;padding:12px;margin:12px 0}
@@ -238,6 +239,10 @@ function renderCustomerMeasureFields(){
  const type=$('cMeasureType').value;
  const customer=customers.find(c=>c.id===Number($('editCustomerId')?.value));
  makeMeasureInputs('customerMeasureFields',type,customer?.measurements?.[type]||{},'cm');
+if(type==='প্যান্ট'){
+ const lengthField=$('customerMeasureFields').querySelector('[data-measure="লম্বা"]');
+ lengthField?.closest('.measure-card')?.classList.add('measure-full');
+}
 }
 $('cMeasureType').innerHTML=Object.keys(garmentMeasures).map(t=>'<option>'+t+'</option>').join('');
 renderCustomerMeasureFields();
@@ -414,7 +419,7 @@ function renderOrderItemForms(items){
   const type=item.type||'শার্ট';
   const values=item.measurements&&Object.keys(item.measurements).length?item.measurements:(customer?.measurements?.[type]||customer?.measures?.[type]||{});
   const options=Object.keys(garmentMeasures).map(t=>'<option value="'+esc(t)+'" '+(t===type?'selected':'')+'>'+esc(t)+'</option>').join('');
-  const fields=garmentMeasures[type].map((field,i)=>'<div class="measure-card"><label>'+esc(field)+'</label><input type="number" step="0.25" min="0" data-measure="'+esc(field)+'" value="'+esc(values[field]||'')+'" placeholder="ইঞ্চি"></div>').join('');
+  const fields=garmentMeasures[type].map((field,i)=>'<div class="measure-card'+(type==='প্যান্ট'&&field==='লম্বা'?' measure-full':'')+'"><label>'+esc(field)+'</label><input type="number" step="0.25" min="0" data-measure="'+esc(field)+'" value="'+esc(values[field]||'')+'" placeholder="ইঞ্চি"></div>').join('');
   return '<div class="order-garment"><h3>পোশাক '+(index+1)+'</h3><label>পোশাকের ধরন</label><select class="garment-type" onchange="changeOrderGarmentType('+index+',this.value)">'+options+'</select><label>কত পিস</label><input class="garment-qty" type="number" min="1" step="1" value="'+(Number(item.qty)||1)+'"><div class="measure-view"><b>'+esc(type)+'-এর মাপ (ইঞ্চি)</b><div class="measure">'+fields+'</div></div>'+(items.length>1?'<button type="button" class="remove-garment" onclick="removeOrderItem('+index+')">এই পোশাক বাদ দিন</button>':'')+'</div>';
  }).join('');
 }
