@@ -243,7 +243,7 @@ footer{color:#666!important}
 const $=id=>document.getElementById(id);
 const SUPABASE_URL='https://xgvwsrvitzbpdzmoovda.supabase.co';
 const SUPABASE_KEY='sb_publishable_qE8IKfUUUc8slit20lLL_Q_Vee_Qcvq';
-const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const supabaseClient=window.supabase?.createClient ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY) : null;
 let cloudSession=null,cloudReady=false,cloudSyncTimer=null;
 let customers=JSON.parse(localStorage.getItem('rst_customers')||'[]');
 let orders=JSON.parse(localStorage.getItem('rst_orders')||'[]');
@@ -313,13 +313,25 @@ if(data){customers=mergeById(customers,data.customers);orders=mergeById(orders,d
 cloudReady=true;save();update();await syncCloudNow();
 }
 async function ownerLogin(event){
-event.preventDefault();const b=$('ownerLoginButton'),e=$('loginError');
+event.preventDefault();
+const b=$('ownerLoginButton'),e=$('loginError');
+if(!supabaseClient){e.textContent='লগইন ব্যবস্থা লোড হয়নি। ইন্টারনেট চালু করে পেজটি আবার খুলুন।';return;}
 b.disabled=true;b.textContent='লগইন হচ্ছে…';e.textContent='';
-const {data,error}=await supabaseClient.auth.signInWithPassword({email:$('ownerEmail').value.trim(),password:$('ownerPassword').value});
-b.disabled=false;b.textContent='লগইন করুন';
-if(error){e.textContent='লগইন হয়নি। ইমেইল ও পাসওয়ার্ড ঠিক আছে কি না দেখুন।';return;}
-cloudSession=data.session;$('loginGate').style.display='none';$('appShell').style.display='block';
-try{await loadCloudData();}catch(err){$('cloudBar').textContent='ক্লাউড সংযোগে সমস্যা। ইন্টারনেট পরীক্ষা করুন।';console.error(err);}
+try{
+ const {data,error}=await supabaseClient.auth.signInWithPassword({email:$('ownerEmail').value.trim(),password:$('ownerPassword').value});
+ if(error)throw error;
+ if(!data?.session)throw new Error('লগইন সেশন তৈরি হয়নি। আবার চেষ্টা করুন।');
+ cloudSession=data.session;
+ $('loginGate').style.display='none';$('appShell').style.display='block';
+ try{await loadCloudData();}
+ catch(err){$('cloudBar').textContent='লগইন হয়েছে, কিন্তু ক্লাউডের হিসাব আনা যায়নি। ইন্টারনেট পরীক্ষা করুন।';console.error('Cloud load:',err);}
+}catch(err){
+ const message=String(err?.message||'অজানা সমস্যা');
+ e.textContent='লগইন হয়নি: '+message;
+ console.error('Owner login:',message);
+}finally{
+ b.disabled=false;b.textContent='লগইন করুন';
+}
 }
 async function ownerLogout(){
 if(!confirm('লগআউট করবেন?'))return;
@@ -328,11 +340,14 @@ $('appShell').style.display='none';$('loginGate').style.display='flex';
 }
 $('ownerLoginForm').addEventListener('submit',ownerLogin);
 async function initializeOwnerApp(){
-const {data,error}=await supabaseClient.auth.getSession();
-if(error){$('loginError').textContent='লগইন ব্যবস্থা চালু করা যায়নি। পেজ রিফ্রেশ করুন।';return;}
-if(!data.session)return;
-cloudSession=data.session;$('loginGate').style.display='none';$('appShell').style.display='block';
-try{await loadCloudData();}catch(err){$('cloudBar').textContent='ক্লাউডের তথ্য আনা যায়নি। পেজ রিফ্রেশ করুন।';console.error(err);}
+if(!supabaseClient){$('loginError').textContent='লগইন ব্যবস্থা লোড হয়নি। ইন্টারনেট চালু করে পেজটি আবার খুলুন।';return;}
+try{
+ const {data,error}=await supabaseClient.auth.getSession();
+ if(error)throw error;
+ if(!data.session)return;
+ cloudSession=data.session;$('loginGate').style.display='none';$('appShell').style.display='block';
+ try{await loadCloudData();}catch(err){$('cloudBar').textContent='ক্লাউডের তথ্য আনা যায়নি। পেজ রিফ্রেশ করুন।';console.error('Cloud load:',err);}
+}catch(err){$('loginError').textContent='লগইন ব্যবস্থা চালু হয়নি: '+String(err?.message||'অজানা সমস্যা');console.error('Session init:',err);}
 }
 
 function showTab(id,btn){
