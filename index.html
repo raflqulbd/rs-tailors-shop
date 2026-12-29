@@ -840,11 +840,11 @@ function importBackup(){
 
 function update(){
 $('totalOrders').textContent=orders.length;
-$('totalBill').textContent='৳'+orders.reduce((a,o)=>a+o.bill,0);
+$('totalBill').textContent='৳'+orders.reduce((a,o)=>a+Number(o.bill||0),0);
 const orderPaidTotal=orders.reduce((a,o)=>a+Number(o.paid||0),0);
 const oldDuePaidTotal=transactions.reduce((sum,t)=>sum+(t.allocations||[]).filter(a=>a.type==='আগের বাকি').reduce((n,a)=>n+Number(a.amount||0),0),0);
 $('totalPaid').textContent='৳'+(orderPaidTotal+oldDuePaidTotal);
-$('totalDue').textContent='৳'+(orders.reduce((a,o)=>a+o.due,0)+customers.reduce((a,c)=>a+(Number(c.previousDue)||0),0));
+$('totalDue').textContent='৳'+(orders.reduce((a,o)=>a+Number(o.due||0),0)+customers.reduce((a,c)=>a+(Number(c.previousDue)||0),0));
 $('recent').innerHTML=orders.length?orders.slice(-3).reverse().map(o=>`<div class="item"><b>${esc(o.name)}</b><p>${getOrderItems(o).map(it=>esc(it.type)+' '+(Number(it.qty)||1)+' পিস').join(' + ')} | বাকি ৳${o.due}</p></div>`).join(''):'এখনো কোনো অর্ডার নেই।';
 fillCustomers();
 renderOrders();
