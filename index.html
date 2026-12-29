@@ -233,7 +233,7 @@ footer{color:#666!important}
 <p id="backupStatus" aria-live="polite"></p>
 </div>
 </section>
-<footer>RS.Tailors | Rafiqul Islam<br><button type="button" class="secondary" onclick="ownerLogout()">লগআউট</button></footer>
+<footer>RS.Tailors | Rafiqul Islam<br><button type="button" class="secondary" style="display:none" onclick="ownerLogout()">লগআউট</button></footer>
 </main>
 </div>
 
@@ -348,6 +348,12 @@ try{
  cloudSession=data.session;$('loginGate').style.display='none';$('appShell').style.display='block';
  try{await loadCloudData();}catch(err){$('cloudBar').textContent='ক্লাউডের তথ্য আনা যায়নি। পেজ রিফ্রেশ করুন।';console.error('Cloud load:',err);}
 }catch(err){$('loginError').textContent='লগইন ব্যবস্থা চালু হয়নি: '+String(err?.message||'অজানা সমস্যা');console.error('Session init:',err);}
+}
+
+function openLocalApp(){
+$('loginGate').style.display='none';
+$('appShell').style.display='block';
+$('cloudBar').textContent='এই ডিভাইসে সংরক্ষিত তথ্য দেখানো হচ্ছে · ক্লাউড লগইন সাময়িক বন্ধ';
 }
 
 function showTab(id,btn){
@@ -856,7 +862,7 @@ renderOwnerLedger();
 $('oDate').value=new Date().toISOString().slice(0,10);
 loadOrderMeasures();
 update();
-initializeOwnerApp();
+openLocalApp();
 </script>
 </body>
 </html>
