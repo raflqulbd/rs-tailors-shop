@@ -52,12 +52,12 @@ h3{font-size:16px}
 hr{border:0;border-top:1px solid #ddd;margin:15px 0}
 footer{text-align:center;color:#777;padding:20px;font-size:12px}
 
-#loginGate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px;background:#f4f2ee}
+#loginGate{display:none!important;min-height:100vh;align-items:center;justify-content:center;padding:22px;background:#f4f2ee}
 #loginCard{width:100%;max-width:420px;background:#fff;border-radius:16px;padding:24px;box-shadow:0 8px 30px #00000012}
 #loginCard h2{margin:0 0 8px}
 #loginCard p{color:#666;line-height:1.5}
 #loginError{color:#a83232;min-height:22px;font-size:14px}
-#appShell{display:none}
+#appShell{display:block!important}
 #cloudBar{font-size:12px;color:#d7f5e8;margin-top:7px}
 </style>
 
@@ -104,7 +104,7 @@ footer{color:#666!important}
 
 <header>
 <h1><img class="brandLogo" src="./logo.svg" alt="RS.Tailors Raflqul Islam logo"><span class="brandTitle">RS.Tailors<small>Raflqul Islam</small></span></h1>
-<p>দোকান ব্যবস্থাপনা</p><div id="cloudBar">ক্লাউড সংযোগ প্রস্তুত হচ্ছে…</div>
+<p>দোকান ব্যবস্থাপনা</p><div id="cloudBar">অস্থায়ী অফলাইন মোড · এই ফোনে হিসাব সংরক্ষণ হবে; ক্লাউডে সিঙ্ক হবে না।</div>
 </header>
 
 <main>
@@ -233,7 +233,7 @@ footer{color:#666!important}
 <p id="backupStatus" aria-live="polite"></p>
 </div>
 </section>
-<footer>RS.Tailors | Rafiqul Islam<br><button type="button" class="secondary" onclick="ownerLogout()">লগআউট</button></footer>
+<footer>RS.Tailors | Rafiqul Islam<br><small>অস্থায়ী অফলাইন মোড</small></footer>
 </main>
 </div>
 
@@ -856,7 +856,7 @@ renderOwnerLedger();
 $('oDate').value=new Date().toISOString().slice(0,10);
 loadOrderMeasures();
 update();
-initializeOwnerApp();
+$('cloudBar').textContent='অস্থায়ী অফলাইন মোড · এই ফোনে হিসাব সংরক্ষণ হবে; ক্লাউডে সিঙ্ক হবে না।';
 </script>
 </body>
 </html>
