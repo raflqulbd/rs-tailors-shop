@@ -682,7 +682,20 @@ function renderDueCustomers(){
 function printDocument(title,body){
  const w=window.open('','_blank');
  if(!w){alert('প্রিন্ট চালু হয়নি। ব্রাউজারের পপ-আপ অনুমতি দিন।');return;}
- w.document.write('<!doctype html><html lang="bn"><meta charset="utf-8"><title>'+esc(title)+'</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h1,h2{text-align:center}table{width:100%;border-collapse:collapse;margin:16px 0}td,th{border:1px solid #999;padding:8px;text-align:left}.muted{color:#555}button{padding:8px 16px}@media print{button{display:none}}</style><body><h1>RS.Tailors</h1><p style="text-align:center">Rafiqul Islam</p><h2>'+esc(title)+'</h2>'+body+'<p class="muted" style="text-align:center;margin-top:35px">ধন্যবাদ — RS.Tailors</p><button onclick="window.print()">প্রিন্ট করুন</button></body></html>');
+ w.document.write('<!doctype html><html lang="bn"><meta charset="utf-8"><title>'+esc(title)+'</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h1,h2{text-align:center}table{width:100%;border-collapse:collapse;margin:16px 0}td,th{border:1px solid #999;padding:8px;text-align:left}.muted{color:#555}button{padding:8px 16px}@media print{button{display:none}}
+/* Clean white measurement fields: readable black text */
+#orderItems .order-garment{background:#101b14!important;border:1px solid rgba(88,220,140,.35)!important}
+#orderItems .measure-view{background:#17251b!important;border:1px solid rgba(88,220,140,.25)!important}
+#orderItems .measure-view>b{color:#8ee5aa!important}
+#orderItems .measure-card{background:#fff!important;border:1px solid #d4d9d5!important;border-radius:10px!important;box-shadow:0 2px 7px #00000012!important}
+#orderItems .measure-card label{display:block!important;color:#202820!important;font-size:14px!important;font-weight:700!important;line-height:1.5!important}
+#orderItems .measure-card input,
+#orderItems .garment-qty{background:#fff!important;color:#171717!important;-webkit-text-fill-color:#171717!important;border:1px solid #b9c4bc!important;border-radius:8px!important;font-size:18px!important;font-weight:600!important;padding:12px!important;box-shadow:inset 0 1px 2px #00000008!important}
+#orderItems .measure-card input::placeholder{color:#777!important;-webkit-text-fill-color:#777!important}
+#orderItems .measure-card input:focus,
+#orderItems .garment-qty:focus{background:#fff!important;color:#111!important;border-color:#159653!important;box-shadow:0 0 0 3px #20a45b22!important;outline:none!important}
+
+</style><body><h1>RS.Tailors</h1><p style="text-align:center">Rafiqul Islam</p><h2>'+esc(title)+'</h2>'+body+'<p class="muted" style="text-align:center;margin-top:35px">ধন্যবাদ — RS.Tailors</p><button onclick="window.print()">প্রিন্ট করুন</button></body></html>');
  w.document.close();
 }
 function printCustomerLedger(cid){
