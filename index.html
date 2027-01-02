@@ -1,43 +1,824 @@
+
 <!DOCTYPE html>
-<html lang="bn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff"><title>RS.Tailors Shop</title>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RS.Tailors Shop</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#fff;color:#222;font-family:Arial,sans-serif}header{text-align:center;padding:18px 12px;border-bottom:1px solid #ddd}header h1{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;font-size:27px}.brandLogo{width:58px;height:58px;object-fit:contain}.brandTitle{display:flex;flex-direction:column;text-align:left}.brandTitle small{font-size:13px;font-weight:400;font-style:italic;color:#555;margin-top:3px}header p{margin:8px 0 0;color:#555}main{max-width:720px;margin:auto;padding:14px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat,.panel,.item{background:#fff;border:1px solid #ddd;border-radius:14px;padding:15px;margin-bottom:12px}.stat small{color:#666}.stat strong{display:block;font-size:24px;margin-top:8px}nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}button{border:0;border-radius:9px;padding:13px 10px;background:#444;color:#fff;font-size:16px;font-weight:600;cursor:pointer}button:active{opacity:.75}nav button.active,.primary{background:#347b5c}.primary{width:100%;margin-top:8px}.secondary{background:#555}.danger{background:#a83232}input,select,textarea{width:100%;padding:13px;margin:6px 0 13px;border:1px solid #ccc;border-radius:8px;background:#fff;color:#222;font-size:16px}label{display:block;font-weight:600;font-size:14px}h2{font-size:21px;margin:0 0 12px}h3{font-size:17px}.view{display:none}.view.active{display:block}.muted{color:#666;font-size:14px}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#edf5f0;color:#286647;font-size:13px}.empty{padding:18px;text-align:center;color:#777}.rowline{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.total{font-size:22px;font-weight:700}footer{text-align:center;color:#777;padding:20px;font-size:12px}@media(max-width:380px){nav button{font-size:14px}.stat strong{font-size:21px}}
-</style></head><body><header><h1><img class="brandLogo" src="./logo.svg" alt="RS.Tailors"><span class="brandTitle">RS.Tailors<small>Rafiqul Islam</small></span></h1><p>দোকান ব্যবস্থাপনা · এই ডিভাইসে সংরক্ষিত</p></header>
-<main><div class="stats"><div class="stat"><small>মোট অর্ডার</small><strong id="totalOrders">০</strong></div><div class="stat"><small>মোট বিল</small><strong id="totalBill">৳০</strong></div><div class="stat"><small>জমা টাকা</small><strong id="totalPaid">৳০</strong></div><button class="stat" style="text-align:left;color:#222;background:#fff;border:1px solid #ddd" onclick="showDue()"><small>বাকি টাকা · তালিকা দেখতে চাপ দিন</small><strong id="totalDue">৳০</strong></button></div>
-<nav><button class="active" onclick="show('home',this)">হোম</button><button onclick="show('reports',this)">হিসাব রিপোর্ট</button><button onclick="show('owner',this)">মালিকের হিসাব</button><button onclick="show('customer',this)">নতুন কাস্টমার</button><button onclick="show('order',this)">নতুন অর্ডার</button><button onclick="show('search',this)">অর্ডার খুঁজুন</button><button onclick="show('work',this)">কাপড় তৈরির তালিকা</button><button onclick="show('backup',this)">ব্যাকআপ</button></nav>
-<section id="home" class="view active"><div class="panel"><h2>স্বাগতম!</h2><p>নতুন কাস্টমার যোগ করুন, অর্ডার নিন এবং দোকানের হিসাব সংরক্ষণ করুন।</p><button class="primary" onclick="show('customer')">+ নতুন কাস্টমার যোগ করুন</button><button class="primary" onclick="show('order')">+ নতুন অর্ডার নিন</button></div><div class="panel"><h3>সর্বশেষ অর্ডার</h3><div id="recent"></div></div></section>
-<section id="customer" class="view"><div class="panel"><h2>নতুন কাস্টমার</h2><label>কাস্টমারের নাম *</label><input id="cName" placeholder="নাম লিখুন"><label>মোবাইল নম্বর</label><input id="cPhone" type="tel" placeholder="01XXXXXXXXX"><label>ঠিকানা / নোট</label><textarea id="cNote" placeholder="প্রয়োজনীয় তথ্য"></textarea><button class="primary" onclick="saveCustomer()">কাস্টমার সংরক্ষণ</button></div><div class="panel"><h3>কাস্টমার তালিকা</h3><div id="customerList"></div></div></section>
-<section id="order" class="view"><div class="panel"><h2>নতুন অর্ডার</h2><label>কাস্টমার *</label><select id="oCustomer"></select><p class="muted">কাস্টমার তালিকায় না থাকলে আগে নতুন কাস্টমার যোগ করুন।</p><label>পোশাক / কাজের নাম *</label><input id="oItem" placeholder="যেমন: শার্ট, প্যান্ট, পাঞ্জাবি"><label>পরিমাণ (পিস)</label><input id="oQty" type="number" min="1" value="1"><label>অর্ডারের বিবরণ</label><textarea id="oNote" placeholder="কাপড়, ডিজাইন বা বিশেষ নির্দেশনা"></textarea><label>অর্ডারের তারিখ</label><input id="oDate" type="date"><label>ডেলিভারির তারিখ</label><input id="oDelivery" type="date"><label>মোট বিল (টাকা) *</label><input id="oBill" type="number" min="0" placeholder="0"><label>অগ্রিম জমা (টাকা)</label><input id="oPaid" type="number" min="0" value="0"><div class="item rowline"><b>বাকি টাকা</b><strong id="duePreview">৳০</strong></div><button class="primary" onclick="saveOrder()">অর্ডার সংরক্ষণ করুন</button></div></section>
-<section id="search" class="view"><div class="panel"><h2>অর্ডার খুঁজুন</h2><input id="searchText" placeholder="কাস্টমারের নাম, মোবাইল বা পোশাক লিখুন" oninput="renderOrders()"><div id="orders"></div></div></section>
-<section id="work" class="view"><div class="panel"><h2>কাপড় তৈরির তালিকা</h2><p class="muted">ডেলিভারির তারিখ ও কাজের বিবরণসহ অর্ডারগুলো এখানে দেখুন।</p><div id="workOrders"></div></div></section>
-<section id="dueList" class="view"><div class="panel"><h2>বাকি টাকার তালিকা</h2><div id="dueOrders"></div></div></section>
-<section id="reports" class="view"><div class="panel"><h2>হিসাব রিপোর্ট</h2><div id="reportResults"></div></div></section>
-<section id="owner" class="view"><div class="panel"><h2>মালিকের হিসাব</h2><label>লেনদেনের ধরন</label><select id="ownerType"><option value="জমা">মালিকের জমা</option><option value="উত্তোলন">মালিকের উত্তোলন</option><option value="আয়">অন্যান্য আয়</option><option value="খরচ">দোকানের খরচ</option></select><label>টাকার পরিমাণ *</label><input id="ownerAmount" type="number" min="1" placeholder="টাকার পরিমাণ"><label>বিবরণ</label><textarea id="ownerNote" placeholder="লেনদেনের কারণ"></textarea><button class="primary" onclick="saveOwner()">হিসাব সংরক্ষণ</button><hr><h3>লেনদেনের ইতিহাস</h3><div id="ownerList"></div><div class="total" id="ownerBalance"></div></div></section>
-<section id="backup" class="view"><div class="panel"><h2>ডেটা ব্যাকআপ ও পুনরুদ্ধার</h2><p>এই নতুন ব্যবস্থার কাস্টমার, অর্ডার ও মালিকের হিসাব JSON ফাইলে ডাউনলোড করুন।</p><button class="primary" onclick="exportData()">ব্যাকআপ ডাউনলোড করুন</button><hr><h3>ব্যাকআপ থেকে ফিরিয়ে আনুন</h3><input id="backupFile" type="file" accept=".json,application/json"><button class="primary" onclick="importData()">ব্যাকআপ পুনরুদ্ধার</button><p id="backupStatus" class="muted"></p></div></section><footer>RS.Tailors | Rafiqul Islam</footer></main>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f2ee;color:#222;font-family:Arial,sans-serif}
+header{background:#171717;color:white;padding:20px;text-align:center}
+header h1{margin:0;color:#fff;font-size:27px}
+header p{margin:6px 0 0;color:#ccc}
+main{max-width:700px;margin:auto;padding:14px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat,.panel{background:white;padding:15px;border-radius:12px;margin-bottom:12px}
+.stat small{color:#777}
+.stat.clickable{cursor:pointer;border:2px solid #087b58}
+.stat.clickable:active{transform:scale(.99)}
+.stat strong{display:block;font-size:22px;margin-top:7px}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+button{border:0;border-radius:8px;padding:12px;background:#222;color:white;font-size:15px;cursor:pointer}
+button:active{opacity:.7}
+nav button{background:#444}
+nav button.active{background:#087b58}
+input,select,textarea{width:100%;padding:12px;margin:6px 0 12px;border:1px solid #ccc;border-radius:7px;font-size:16px;background:white}
+label{font-size:14px;font-weight:bold}
+h2{font-size:20px;margin-top:0}
+h3{font-size:16px}
+.view{display:none}
+.view.active{display:block}
+.measure{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.measure input{margin-top:5px}
+.measure-card{background:#fff;border:1px solid #ddd;border-radius:8px;padding:8px}
+.measure-card.measure-full{grid-column:1/-1}
+.measure-card label{display:block}
+.measure-card input{font-size:18px}
+.order-garment{background:#f7f7f7;border:1px solid #ddd;border-radius:10px;padding:12px;margin:12px 0}
+.order-garment h3{margin:0 0 8px}
+.order-garment .remove-garment{background:#a83232;margin:4px 0 10px}
+.measure-view{background:#f6f6f6;padding:12px;border-radius:8px;margin-top:10px}
+.measure-view b{font-size:18px}
+.measure-view span{display:inline-block;padding:6px 9px;background:white;border:1px solid #ddd;border-radius:6px;margin:4px;font-size:16px}
+.primary{background:#087b58;width:100%;margin-top:8px}
+.danger{background:#a83232}
+.secondary{background:#555}
+.item{border:1px solid #ddd;border-radius:9px;padding:12px;margin:10px 0}
+.item p{margin:6px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.actions button{flex:1}
+hr{border:0;border-top:1px solid #ddd;margin:15px 0}
+footer{text-align:center;color:#777;padding:20px;font-size:12px}
+
+#loginGate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px;background:#f4f2ee}
+#loginCard{width:100%;max-width:420px;background:#fff;border-radius:16px;padding:24px;box-shadow:0 8px 30px #00000012}
+#loginCard h2{margin:0 0 8px}
+#loginCard p{color:#666;line-height:1.5}
+#loginError{color:#a83232;min-height:22px;font-size:14px}
+#appShell{display:none}
+#cloudBar{font-size:12px;color:#d7f5e8;margin-top:7px}
+</style>
+</head>
+<body>
+<div id="loginGate"><div id="loginCard">
+<h2>RS.Tailors · মালিকের প্রবেশ</h2>
+<p>আপনার নির্ধারিত ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন। নতুন অ্যাকাউন্ট খোলার সুবিধা নেই।</p>
+<form id="ownerLoginForm">
+<label for="ownerEmail">ইমেইল</label><input id="ownerEmail" type="email" autocomplete="username" required placeholder="আপনার ইমেইল">
+<label for="ownerPassword">পাসওয়ার্ড</label><input id="ownerPassword" type="password" autocomplete="current-password" required placeholder="পাসওয়ার্ড">
+<button class="primary" id="ownerLoginButton" type="submit">লগইন করুন</button>
+</form><div id="loginError" role="alert"></div>
+</div></div>
+<div id="appShell">
+
+<header>
+<h1>RS.Tailors</h1>
+<p>দোকান ব্যবস্থাপনা</p><div id="cloudBar">ক্লাউড সংযোগ প্রস্তুত হচ্ছে…</div>
+</header>
+
+<main>
+<div class="stats">
+<div class="stat"><small>মোট অর্ডার</small><strong id="totalOrders">0</strong></div>
+<div class="stat"><small>মোট বিল</small><strong id="totalBill">৳0</strong></div>
+<div class="stat clickable" role="button" tabindex="0" onclick="showTab('paid')" onkeydown="if(event.key==='Enter'||event.key===' ')showTab('paid')"><small>জমা টাকা · তালিকা দেখতে চাপ দিন</small><strong id="totalPaid">৳0</strong></div>
+<div class="stat clickable" role="button" tabindex="0" onclick="showTab('dues')" onkeydown="if(event.key==='Enter'||event.key===' ')showTab('dues')"><small>বাকি টাকা · তালিকা দেখতে চাপ দিন</small><strong id="totalDue">৳0</strong></div>
+</div>
+
+<nav>
+<button class="active" onclick="showTab('home',this)">হোম</button>
+<button onclick="showTab('reports',this)">হিসাব রিপোর্ট</button>
+<button onclick="showTab('customer',this)">নতুন কাস্টমার</button>
+<button onclick="showTab('order',this)">নতুন অর্ডার</button>
+<button onclick="showTab('list',this)">অর্ডার খুঁজুন</button>
+<button onclick="showTab('work',this)">কাপড় তৈরির তালিকা</button>
+<button onclick="showTab('backup',this)">ব্যাকআপ</button>
+</nav>
+
+<section id="reports" class="view">
+<div class="panel"><h2>দোকানের হিসাব রিপোর্ট</h2><p>তারিখ অনুযায়ী অর্ডার, জমা ও বাকি টাকার হিসাব দেখুন।</p>
+<label>শুরুর তারিখ</label><input id="reportFrom" type="date"><label>শেষ তারিখ</label><input id="reportTo" type="date">
+<button class="primary" onclick="renderReports()">রিপোর্ট দেখুন</button><button class="secondary" onclick="printReport()">রিপোর্ট প্রিন্ট করুন</button><div id="reportResults"></div></div></section>
+<section id="home" class="view active">
+<div class="panel">
+<h2>স্বাগতম!</h2>
+<p>RS.Tailors দোকানের কাস্টমার, মাপ, অর্ডার ও টাকার হিসাব এক জায়গায় রাখুন।</p>
+<button class="primary" onclick="showTab('customer')">+ কাস্টমার যোগ করুন</button>
+<button class="primary" onclick="showTab('order')">+ নতুন অর্ডার নিন</button>
+</div>
+<div class="panel">
+<h3>সর্বশেষ অর্ডার</h3>
+<div id="recent">এখনো কোনো অর্ডার নেই।</div>
+</div>
+</section>
+
+<section id="customer" class="view">
+<div class="panel">
+<h2>নতুন কাস্টমার</h2>
+<label>কাস্টমারের নাম</label>
+<input id="cName" placeholder="নাম লিখুন">
+<label>মোবাইল নম্বর</label>
+<input id="cPhone" type="tel" placeholder="01XXXXXXXXX">
+<label>ঠিকানা / নোট</label>
+<textarea id="cNote" placeholder="ঠিকানা বা অন্য তথ্য"></textarea>
+<label>আগের বাকি টাকা (শুধু পুরোনো কাস্টমারের ক্ষেত্রে)</label>
+<input id="cPreviousDue" type="number" min="0" placeholder="0">
+
+<h3>কাস্টমারের পোশাকভিত্তিক মাপ (ইঞ্চি)</h3>
+<p>যে পোশাকের মাপ নেবেন, সেটি নির্বাচন করে মাপ লিখুন। অন্য পোশাকের মাপও পরে যোগ করতে পারবেন।</p>
+<label>পোশাক নির্বাচন</label>
+<select id="cMeasureType" onchange="renderCustomerMeasureFields()"></select>
+<div id="customerMeasureFields" class="measure"></div>
+<button type="button" class="secondary" onclick="addCustomerCustomMeasure()">+ নতুন মাপ যোগ করুন</button>
+
+<button class="primary" onclick="saveCustomer()">কাস্টমার সংরক্ষণ</button>
+</div>
+</section>
+
+<section id="order" class="view">
+<div class="panel">
+<h2 id="orderFormTitle">নতুন অর্ডার</h2>
+<label>কাস্টমার নির্বাচন</label>
+<select id="oCustomer"><option value="">কাস্টমার নির্বাচন করুন</option></select>
+<h3>অর্ডারের পোশাকসমূহ</h3>
+<p>একই অর্ডারে একাধিক পোশাক যোগ করুন। প্রতিটি পোশাকের পিস ও মাপ আলাদা করে দিন।</p>
+<div id="orderItems"></div>
+<button type="button" class="secondary" onclick="addOrderItem()">+ আরেকটি পোশাক যোগ করুন</button>
+<label>অর্ডারের বিবরণ</label>
+<textarea id="oNote" placeholder="কাপড়, ডিজাইন বা বিশেষ নির্দেশনা"></textarea>
+<label>অর্ডারের তারিখ</label>
+<input id="oDate" type="date">
+<label>ডেলিভারির তারিখ</label>
+<input id="oDelivery" type="date">
+<label>মোট বিল (টাকা)</label>
+<input id="oBill" type="number" min="0" placeholder="0">
+<label>অগ্রিম জমা (টাকা)</label>
+<input id="oPaid" type="number" min="0" placeholder="0" oninput="updateOrderDue()">
+<div class="item" style="background:#f2f7f4"><strong>মোট বাকি (টাকা)</strong><p id="oDuePreview" style="font-size:22px;font-weight:bold;margin:8px 0 0">৳0</p></div>
+<button class="primary" id="saveOrderButton" onclick="saveOrder()">অর্ডার সংরক্ষণ</button>
+<button type="button" id="cancelEditOrder" class="secondary" style="display:none;width:100%;margin-top:8px" onclick="cancelEditOrder()">সম্পাদনা বাতিল</button>
+</div>
+</section>
+
+<section id="list" class="view">
+<div class="panel">
+<h2>কাস্টমারের খাতা</h2>
+<p>নাম বা মোবাইল নম্বর দিয়ে খুঁজুন। কাস্টমারের নামে চাপ দিলে সব অর্ডার ও টাকার হিসাব দেখা যাবে।</p>
+<input id="search" placeholder="নাম বা মোবাইল নম্বর লিখুন" oninput="renderOrders()">
+<div id="orders"></div>
+</div>
+</section>
+<section id="work" class="view">
+<div class="panel">
+<h2>কাপড় তৈরির তালিকা</h2>
+<p>অর্ডার অনুযায়ী কাস্টমারের নাম, পোশাকের মাপ, পিস ও ডেলিভারির তারিখ দেখে কাপড় তৈরি করতে পারবেন।</p>
+<input id="workSearch" placeholder="কাস্টমারের নাম, মোবাইল বা পোশাক লিখুন" oninput="renderWorkOrders()">
+<div id="workOrders"></div>
+</div>
+</section>
+
+<section id="dues" class="view"><div class="panel"><h2>যাদের টাকা বাকি আছে</h2><p>শুধু যেসব কাস্টমারের টাকা এখনো পাওনা আছে, তাদের তালিকা এখানে দেখা যাবে।</p><input id="dueSearch" placeholder="নাম বা মোবাইল নম্বর দিয়ে বাকি কাস্টমার খুঁজুন" oninput="renderDueCustomers()"><div id="dueResultCount" aria-live="polite"></div><div id="dueCustomers"></div></div></section>
+<section id="paid" class="view"><div class="panel"><h2>যেসব কাস্টমার টাকা জমা দিয়েছেন</h2><p>প্রতিটি কাস্টমারের অর্ডারে মোট কত টাকা জমা হয়েছে, এখানে দেখা যাবে।</p><div id="paidCustomers"></div></div></section>
+<section id="backup" class="view">
+<div class="panel">
+<h2>ডেটা ব্যাকআপ ও পুনরুদ্ধার</h2>
+<p>আপনার কাস্টমার, পোশাকের মাপ, অর্ডার ও টাকার হিসাব একটি JSON ফাইলে সংরক্ষণ করুন। ফোন বা ব্রাউজার বদলানোর আগে ব্যাকআপ রাখুন।</p>
+<button class="primary" onclick="exportBackup()">ব্যাকআপ ডাউনলোড করুন</button>
+<hr>
+<h3>ব্যাকআপ থেকে তথ্য ফিরিয়ে আনুন</h3>
+<p>আগে তৈরি করা RS.Tailors JSON ব্যাকআপ ফাইল নির্বাচন করুন। এতে বর্তমান তথ্যের জায়গায় ব্যাকআপের তথ্য বসবে।</p>
+<input id="backupFile" type="file" accept=".json,application/json">
+<button class="primary" onclick="importBackup()">ব্যাকআপ থেকে পুনরুদ্ধার করুন</button>
+<p id="backupStatus" aria-live="polite"></p>
+</div>
+</section>
+<footer>RS.Tailors | Rafiqul Islam<br><button type="button" class="secondary" onclick="ownerLogout()">লগআউট</button></footer>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const KEY='rst_v2_';['rst_customers','rst_orders','rst_transactions'].forEach(k=>localStorage.removeItem(k));let customers=read('customers'),orders=read('orders'),owner=read('owner');
-function read(k){try{const v=JSON.parse(localStorage.getItem(KEY+k)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}}
-function store(){localStorage.setItem(KEY+'customers',JSON.stringify(customers));localStorage.setItem(KEY+'orders',JSON.stringify(orders));localStorage.setItem(KEY+'owner',JSON.stringify(owner))}
-function id(){return Date.now()+Math.floor(Math.random()*1000)}
-function money(n){return '৳'+Number(n||0).toLocaleString('en-US')}
-function bn(n){return Number(n||0).toLocaleString('bn-BD')}
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function show(id,btn){document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active');if(id==='order')fillCustomers();if(id==='search')renderOrders();if(id==='work')renderWork();if(id==='reports')renderReports();if(id==='owner')renderOwner();if(id==='customer')renderCustomers()}
-function saveCustomer(){const name=document.getElementById('cName').value.trim();if(!name){alert('কাস্টমারের নাম লিখুন');return}customers.push({id:id(),name,phone:document.getElementById('cPhone').value.trim(),note:document.getElementById('cNote').value.trim(),created:new Date().toISOString()});store();['cName','cPhone','cNote'].forEach(x=>document.getElementById(x).value='');refresh();renderCustomers();alert('নতুন কাস্টমার সংরক্ষণ হয়েছে')}
-function renderCustomers(){document.getElementById('customerList').innerHTML=customers.length?customers.slice().reverse().map(c=>'<div class="item"><b>'+esc(c.name)+'</b><p>'+esc(c.phone||'মোবাইল দেওয়া হয়নি')+'</p></div>').join(''):'<div class="empty">এখনো কোনো কাস্টমার যোগ করা হয়নি।</div>'}
-function fillCustomers(){document.getElementById('oCustomer').innerHTML='<option value="">কাস্টমার নির্বাচন করুন</option>'+customers.map(c=>'<option value="'+c.id+'">'+esc(c.name)+' — '+esc(c.phone||'')+'</option>').join('')}
-function saveOrder(){const cid=Number(document.getElementById('oCustomer').value),c=customers.find(x=>x.id===cid),item=document.getElementById('oItem').value.trim(),bill=Number(document.getElementById('oBill').value),paid=Number(document.getElementById('oPaid').value||0);if(!c){alert('কাস্টমার নির্বাচন করুন');return}if(!item){alert('পোশাক বা কাজের নাম লিখুন');return}if(document.getElementById('oBill').value===''||bill<0||paid<0||paid>bill){alert('বিল ও জমার টাকা ঠিকভাবে লিখুন');return}orders.push({id:id(),cid,name:c.name,phone:c.phone,item,qty:Math.max(1,Number(document.getElementById('oQty').value)||1),note:document.getElementById('oNote').value.trim(),date:document.getElementById('oDate').value,delivery:document.getElementById('oDelivery').value,bill,paid,due:bill-paid,status:'চলমান',created:new Date().toISOString()});store();['oItem','oNote','oBill'].forEach(x=>document.getElementById(x).value='');document.getElementById('oQty').value='1';document.getElementById('oPaid').value='0';refresh();alert('নতুন অর্ডার সংরক্ষণ হয়েছে');show('home')}
-function orderCard(o){return '<div class="item"><div class="rowline"><b>'+esc(o.name)+'</b><span class="pill">'+esc(o.status||'চলমান')+'</span></div><p>'+esc(o.item)+' — '+bn(o.qty)+' পিস</p><p>তারিখ: '+esc(o.date||'—')+' | ডেলিভারি: '+esc(o.delivery||'—')+'</p><p>বিল '+money(o.bill)+' · জমা '+money(o.paid)+' · বাকি '+money(o.due)+'</p>'+(o.note?'<p>'+esc(o.note)+'</p>':'')+'<div class="actions"><button class="secondary" onclick="toggleDone('+o.id+')">'+(o.status==='সম্পন্ন'?'চলমান করুন':'কাজ সম্পন্ন')+'</button><button class="danger" onclick="removeOrder('+o.id+')">অর্ডার মুছুন</button></div></div>'}
-function renderOrders(){const q=document.getElementById('searchText').value.trim().toLowerCase();const a=orders.filter(o=>(o.name+' '+o.phone+' '+o.item).toLowerCase().includes(q)).slice().reverse();document.getElementById('orders').innerHTML=a.length?a.map(orderCard).join(''):'<div class="empty">কোনো অর্ডার পাওয়া যায়নি।</div>'}
-function renderWork(){const a=orders.filter(o=>o.status!=='সম্পন্ন').slice().sort((x,y)=>(x.delivery||'').localeCompare(y.delivery||''));document.getElementById('workOrders').innerHTML=a.length?a.map(orderCard).join(''):'<div class="empty">এখনো কোনো চলমান অর্ডার নেই।</div>'}
-function toggleDone(x){const o=orders.find(a=>a.id===x);if(o){o.status=o.status==='সম্পন্ন'?'চলমান':'সম্পন্ন';store();refresh();renderWork();renderOrders()}}
-function removeOrder(x){if(!confirm('এই অর্ডারটি মুছে ফেলবেন?'))return;orders=orders.filter(a=>a.id!==x);store();refresh();renderOrders();renderWork()}
-function showDue(){document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));document.getElementById('dueList').classList.add('active');document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));const a=orders.filter(o=>Number(o.due)>0).slice().reverse();document.getElementById('dueOrders').innerHTML=a.length?a.map(o=>'<div class=\"item\"><b>'+esc(o.name)+'</b><p>'+esc(o.phone||'')+'</p><p>'+esc(o.item)+' — '+bn(o.qty)+' পিস</p><p>মোট বিল '+money(o.bill)+' · জমা '+money(o.paid)+' · <b>বাকি '+money(o.due)+'</b></p></div>').join(''):'<div class=\"empty\">কোনো বকেয়া টাকা নেই।</div>'}
-function renderReports(){const bill=orders.reduce((s,o)=>s+o.bill,0),paid=orders.reduce((s,o)=>s+o.paid,0),due=orders.reduce((s,o)=>s+o.due,0);document.getElementById('reportResults').innerHTML='<p>মোট কাস্টমার: <b>'+bn(customers.length)+' জন</b></p><p>মোট অর্ডার: <b>'+bn(orders.length)+'টি</b></p><p>মোট বিল: <b>'+money(bill)+'</b></p><p>মোট জমা: <b>'+money(paid)+'</b></p><p>মোট বাকি: <b>'+money(due)+'</b></p>'}
-function saveOwner(){const amount=Number(document.getElementById('ownerAmount').value);if(amount<=0){alert('টাকার পরিমাণ লিখুন');return}owner.push({id:id(),type:document.getElementById('ownerType').value,amount,note:document.getElementById('ownerNote').value.trim(),date:new Date().toISOString()});store();document.getElementById('ownerAmount').value='';document.getElementById('ownerNote').value='';renderOwner();alert('মালিকের হিসাব সংরক্ষণ হয়েছে')}
-function renderOwner(){const income=owner.filter(x=>x.type==='জমা'||x.type==='আয়').reduce((s,x)=>s+x.amount,0),expense=owner.filter(x=>x.type==='উত্তোলন'||x.type==='খরচ').reduce((s,x)=>s+x.amount,0);document.getElementById('ownerBalance').textContent='বর্তমান স্থিতি: '+money(income-expense);document.getElementById('ownerList').innerHTML=owner.length?owner.slice().reverse().map(x=>'<div class="item"><b>'+esc(x.type)+' — '+money(x.amount)+'</b><p>'+esc(x.note)+' · '+new Date(x.date).toLocaleString('bn-BD')+'</p></div>').join(''):'<div class="empty">এখনো কোনো লেনদেন নেই।</div>'}
-function refresh(){document.getElementById('totalOrders').textContent=bn(orders.length);document.getElementById('totalBill').textContent=money(orders.reduce((s,o)=>s+o.bill,0));document.getElementById('totalPaid').textContent=money(orders.reduce((s,o)=>s+o.paid,0));document.getElementById('totalDue').textContent=money(orders.reduce((s,o)=>s+o.due,0));document.getElementById('recent').innerHTML=orders.length?orders.slice(-3).reverse().map(o=>'<div class="item"><b>'+esc(o.name)+'</b><p>'+esc(o.item)+' — '+bn(o.qty)+' পিস · বাকি '+money(o.due)+'</p></div>').join(''):'<div class="empty">এখনো কোনো অর্ডার নেই।</div>';fillCustomers()}
-function exportData(){const blob=new Blob([JSON.stringify({app:'RS.Tailors',version:2,customers,orders,owner,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='RS-Tailors-Backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);document.getElementById('backupStatus').textContent='নতুন ডেটার ব্যাকআপ ডাউনলোড হয়েছে।'}
-function importData(){const f=document.getElementById('backupFile').files[0];if(!f){alert('আগে JSON ব্যাকআপ ফাইল নির্বাচন করুন');return}const reader=new FileReader();reader.onload=()=>{try{const d=JSON.parse(reader.result);if(!Array.isArray(d.customers)||!Array.isArray(d.orders)||!Array.isArray(d.owner))throw Error('ফাইলের ধরন সঠিক নয়');customers=d.customers;orders=d.orders;owner=d.owner;store();refresh();document.getElementById('backupStatus').textContent='ব্যাকআপ পুনরুদ্ধার হয়েছে।';alert('ব্যাকআপ পুনরুদ্ধার হয়েছে')}catch(e){alert('ব্যাকআপ পড়া যায়নি: '+e.message)}};reader.readAsText(f)}
-document.getElementById('oDate').value=new Date().toISOString().slice(0,10);document.getElementById('oPaid').addEventListener('input',preview);document.getElementById('oBill').addEventListener('input',preview);function preview(){document.getElementById('duePreview').textContent=money(Math.max(0,Number(document.getElementById('oBill').value||0)-Number(document.getElementById('oPaid').value||0)))}refresh();renderCustomers();
-</script></body></html>
+// RS_TAILORS_CLOUD_AUTH_V1
+const $=id=>document.getElementById(id);
+const SUPABASE_URL='https://xgvwsrvitzbpdzmoovda.supabase.co';
+const SUPABASE_KEY='sb_publishable_qE8IKfUUUc8slit20lLL_Q_Vee_Qcvq';
+const supabaseClient=window.supabase?.createClient?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+let cloudSession=null,cloudReady=false,cloudSyncTimer=null,cloudRetryTimer=null,cloudSyncInFlight=false,cloudSyncPending=false,cloudDirty=false,cloudRetryDelay=5000;
+function readSavedArray(key){try{const value=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(value)?value:[];}catch(e){return [];}}
+const currentCustomers=readSavedArray('rst_customers');
+const currentOrders=readSavedArray('rst_orders');
+const legacyCustomers=readSavedArray('rst_v2_customers');
+const legacyOrders=readSavedArray('rst_v2_orders').map(o=>({...o,items:Array.isArray(o.items)?o.items:[{type:o.item||o.type||'শার্ট',qty:Math.max(1,Number(o.qty)||1),measurements:o.measurements||{}}]}));
+let customers=mergeById(currentCustomers,legacyCustomers);
+let orders=mergeById(currentOrders,legacyOrders);
+let transactions=readSavedArray('rst_transactions');
+// পুরোনো অ্যাপের শার্ট-প্যান্টের মাপ নতুন পোশাকভিত্তিক খাতায় স্থানান্তর
+customers.forEach(c=>{
+ c.measurements=c.measurements||{};
+ if(c.measures?.shirt && !c.measurements['শার্ট']) c.measurements['শার্ট']=c.measures.shirt;
+ if(c.measures?.pant && !c.measurements['প্যান্ট']){
+  const p=c.measures.pant;
+  c.measurements['প্যান্ট']={'কোমর':p['কোমর']||'','হিপ':p['হিপ']||'','থাই':p['থাই']||'','হাঁটু':p['হাঁটু']||'','পায়ের মুখ':p['পায়ের মুখ']||'','লম্বা':p['প্যান্টের লম্বা']||p['লম্বা']||''};
+ }
+});
+
+const garmentMeasures={
+'শার্ট':['লম্বা','বুক','পেট','হিপ','কাঁধ','হাতা','কাফ','কলার'],
+'প্যান্ট':['লম্বা','হিপ','কোমর','থাই','হাঁটু','পায়ের মুখ'],
+'পাঞ্জাবি সেট':['লম্বা','বুক','পেট','হিপ','কাঁধ','হাতা','কাফ','কলার'],
+'বুরকা':['লম্বা','বুক','পেট','হিপ','কাঁধ','হাতা','ঘের'],
+'ব্লাউজ':['লম্বা','বুক','পেট','হিপ','কাঁধ','হাতা','কলার'],
+'থ্রি পিস':['কামিজ লম্বা','বুক','পেট','হিপ','কোমর','কাঁধ','হাতা','কলার','সালোয়ার কোমর','সালোয়ার লম্বা','ওড়না'],
+'কামিজ + পায়জামা':['কামিজ লম্বা','বুক','পেট','হিপ','কোমর','কাঁধ','হাতা','কলার','পায়জামা কোমর','পায়জামা লম্বা','পায়ের মুখ'],
+'ইসকাট':['লম্বা','বুক','পেট','হিপ','কাঁধ','ঘের'],
+'জরজেট থ্রি পিস':['কামিজ লম্বা','বুক','পেট','হিপ','কোমর','কাঁধ','হাতা','কলার','সালোয়ার কোমর','সালোয়ার লম্বা','ওড়না'],
+'কাবলী পাঞ্জাবি সেট':['লম্বা','বুক','পেট','হিপ','কাঁধ','হাতা','কাফ','কলার','পায়জামা কোমর','পায়জামা লম্বা'],
+'গোল জামা':['লম্বা','বুক','পেট','হিপ','কাঁধ','হাতা','কলার','ঘের']
+};
+function makeMeasureInputs(containerId,type,values={},prefix='m'){
+ const base=garmentMeasures[type]||[];
+ const fields=[...base,...Object.keys(values||{}).filter(k=>!base.includes(k))];
+ $(containerId).innerHTML=fields.map((field,i)=>'<div class="measure-card"><label>'+esc(field)+'</label><input type="number" step="0.25" min="0" data-measure="'+esc(field)+'" id="'+prefix+i+'" value="'+esc(values[field]||'')+'" placeholder="ইঞ্চি"></div>').join('');
+}
+function readMeasureInputs(containerId){
+ const result={};
+ $(containerId).querySelectorAll('[data-measure]').forEach(input=>{result[input.dataset.measure]=input.value;});
+ return result;
+}
+function addCustomerCustomMeasure(){
+ const name=prompt('নতুন মাপের নাম লিখুন (যেমন: কবজি, ঘের):');
+ if(!name||!name.trim())return;
+ const type=$('cMeasureType').value;
+ const values=readMeasureInputs('customerMeasureFields');
+ const key=name.trim();
+ if(values[key]!==undefined){alert('এই মাপটি আগে থেকেই আছে');return;}
+ values[key]='';
+ makeMeasureInputs('customerMeasureFields',type,values,'cm');
+}
+function renderCustomerMeasureFields(){
+ const type=$('cMeasureType').value;
+ const customer=customers.find(c=>c.id===Number($('editCustomerId')?.value));
+ makeMeasureInputs('customerMeasureFields',type,customer?.measurements?.[type]||{},'cm');
+if(type==='প্যান্ট'){
+ const lengthField=$('customerMeasureFields').querySelector('[data-measure="লম্বা"]');
+ lengthField?.closest('.measure-card')?.classList.add('measure-full');
+}
+}
+$('cMeasureType').innerHTML=Object.keys(garmentMeasures).map(t=>'<option>'+t+'</option>').join('');
+renderCustomerMeasureFields();
+
+function scheduleCloudSync(delay=500){
+if(!cloudSession||!cloudReady)return;
+clearTimeout(cloudSyncTimer);
+cloudSyncTimer=setTimeout(syncCloudNow,delay);
+}
+function save(){
+localStorage.setItem('rst_customers',JSON.stringify(customers));
+localStorage.setItem('rst_orders',JSON.stringify(orders));
+localStorage.setItem('rst_transactions',JSON.stringify(transactions));
+if(cloudSession&&cloudReady){cloudDirty=true;scheduleCloudSync(500);}
+}
+async function syncCloudNow(){
+if(!cloudSession||!cloudReady)return;
+if(cloudSyncInFlight){cloudSyncPending=true;return;}
+if(!navigator.onLine){
+cloudDirty=true;
+$('cloudBar').textContent='ইন্টারনেট নেই · তথ্য ফোনে আছে, ক্লাউডে পাঠানো বাকি';
+clearTimeout(cloudRetryTimer);
+cloudRetryTimer=setTimeout(syncCloudNow,cloudRetryDelay);
+cloudRetryDelay=Math.min(cloudRetryDelay*2,60000);
+return;
+}
+cloudSyncInFlight=true;
+cloudSyncPending=false;
+cloudDirty=false;
+const snapshot=JSON.stringify({customers,orders,transactions});
+const payload={user_id:cloudSession.user.id,customers:JSON.parse(JSON.stringify(customers)),orders:JSON.parse(JSON.stringify(orders)),transactions:JSON.parse(JSON.stringify(transactions)),updated_at:new Date().toISOString()};
+$('cloudBar').textContent='ক্লাউডে তথ্য সংরক্ষণ হচ্ছে…';
+let failed=false;
+try{
+const {error}=await supabaseClient.from('rs_tailors_backup').upsert(payload,{onConflict:'user_id'});
+if(error)throw error;
+cloudDirty=cloudDirty||snapshot!==JSON.stringify({customers,orders,transactions});
+cloudRetryDelay=5000;
+if(cloudDirty||cloudSyncPending){
+$('cloudBar').textContent='নতুন পরিবর্তন পাওয়া গেছে · আবার সংরক্ষণ হচ্ছে…';
+}else{
+$('cloudBar').textContent='ক্লাউডে সংরক্ষিত · '+new Date().toLocaleString('bn-BD');
+}
+}catch(error){
+failed=true;
+cloudDirty=true;
+$('cloudBar').textContent='ক্লাউডে সংরক্ষণ হয়নি · আবার চেষ্টা করা হবে। ইন্টারনেট পরীক্ষা করুন।';
+console.error('Cloud sync:',error.message||error);
+}finally{
+cloudSyncInFlight=false;
+if(failed){
+clearTimeout(cloudRetryTimer);
+cloudRetryTimer=setTimeout(syncCloudNow,cloudRetryDelay);
+cloudRetryDelay=Math.min(cloudRetryDelay*2,60000);
+}else if(cloudDirty||cloudSyncPending){
+cloudDirty=true;
+scheduleCloudSync(300);
+}
+}
+}
+window.addEventListener('online',()=>{
+if(cloudSession&&cloudReady&&cloudDirty){
+clearTimeout(cloudRetryTimer);cloudRetryDelay=5000;scheduleCloudSync(200);
+}
+});
+document.addEventListener('visibilitychange',()=>{
+if(document.visibilityState==='visible'&&cloudSession&&cloudReady&&cloudDirty){
+clearTimeout(cloudRetryTimer);scheduleCloudSync(200);
+}
+});
+function mergeById(localList,cloudList){
+const map=new Map();
+(Array.isArray(cloudList)?cloudList:[]).forEach(x=>map.set(String(x.id),x));
+(Array.isArray(localList)?localList:[]).forEach(x=>map.set(String(x.id),x));
+return [...map.values()];
+}
+async function loadCloudData(){
+cloudReady=false;$('cloudBar').textContent='ক্লাউডের হিসাব আনা হচ্ছে…';
+const {data,error}=await supabaseClient.from('rs_tailors_backup').select('customers,orders,transactions').eq('user_id',cloudSession.user.id).maybeSingle();
+if(error)throw error;
+if(data){customers=mergeById(customers,data.customers);orders=mergeById(orders,data.orders);transactions=mergeById(transactions,data.transactions);}
+cloudReady=true;save();update();await syncCloudNow();
+}
+async function ownerLogin(event){
+event.preventDefault();
+if(!supabaseClient){$('loginError').textContent='ক্লাউড লগইন সংযোগ পাওয়া যায়নি। অ্যাপ লোকাল মোডে চালু আছে।';return;}
+const b=$('ownerLoginButton'),e=$('loginError');
+b.disabled=true;b.textContent='লগইন হচ্ছে…';e.textContent='';
+const {data,error}=await supabaseClient.auth.signInWithPassword({email:$('ownerEmail').value.trim(),password:$('ownerPassword').value});
+b.disabled=false;b.textContent='লগইন করুন';
+if(error){e.textContent='লগইন হয়নি। ইমেইল ও পাসওয়ার্ড ঠিক আছে কি না দেখুন।';return;}
+cloudSession=data.session;$('loginGate').style.display='none';$('appShell').style.display='block';
+try{await loadCloudData();}catch(err){$('cloudBar').textContent='ক্লাউড সংযোগে সমস্যা। ইন্টারনেট পরীক্ষা করুন।';console.error(err);}
+}
+async function ownerLogout(){
+if(!cloudSession){alert('অ্যাপটি এখন লোকাল মোডে চলছে।');return;}
+if(!confirm('ক্লাউড থেকে লগআউট করবেন? অ্যাপের লোকাল তথ্য থাকবে।'))return;
+await supabaseClient.auth.signOut();cloudSession=null;cloudReady=false;
+$('cloudBar').textContent='লোকাল মোড · এই ডিভাইসে তথ্য সংরক্ষিত থাকবে';
+}
+$('ownerLoginForm').addEventListener('submit',ownerLogin);
+async function initializeOwnerApp(){
+if(!supabaseClient){
+ $('loginGate').style.display='none';
+ $('appShell').style.display='block';
+ $('cloudBar').textContent='লোকাল মোড · ইন্টারনেট ছাড়া এই ডিভাইসে তথ্য সংরক্ষিত থাকবে';
+ return;
+}
+const {data,error}=await supabaseClient.auth.getSession();
+if(error||!data.session){
+ $('loginGate').style.display='none';
+ $('appShell').style.display='block';
+ $('cloudBar').textContent='লোকাল মোড · এই ডিভাইসে তথ্য সংরক্ষিত থাকবে';
+ return;
+}
+cloudSession=data.session;$('loginGate').style.display='none';$('appShell').style.display='block';
+try{await loadCloudData();}catch(err){$('cloudBar').textContent='ক্লাউডের তথ্য আনা যায়নি। তথ্য এই ডিভাইসে থাকবে।';console.error(err);}
+}
+
+function showTab(id,btn){
+document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+$(id).classList.add('active');
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+if(btn)btn.classList.add('active');
+if(id==='order'){fillCustomers();loadOrderMeasures();}
+if(id==='list')renderOrders();
+if(id==='work')renderWorkOrders();
+if(id==='dues')renderDueCustomers();
+if(id==='paid')renderPaidCustomers();
+if(id==='reports')renderReports();
+if(id==='backup')$('backupStatus').textContent='সর্বশেষ ব্যাকআপের আগে ডাউনলোড করে রাখুন।';
+}
+
+
+
+function saveCustomer(){
+let name=$('cName').value.trim();
+let phone=$('cPhone').value.trim();
+if(!name||!phone){alert('নাম ও মোবাইল নম্বর দিন');return}
+const existing=customers.find(c=>c.phone===phone);
+const measurements=existing?.measurements||{};
+measurements[$('cMeasureType').value]=readMeasureInputs('customerMeasureFields');
+if(existing){
+ existing.name=name;existing.note=$('cNote').value;existing.measurements=measurements;
+ if($('cPreviousDue').value!=='' && !existing.previousDue) existing.previousDue=Number($('cPreviousDue').value)||0;
+}else{
+ customers.push({id:Date.now(),name,phone,note:$('cNote').value,measurements,previousDue:Number($('cPreviousDue').value)||0});
+}
+save();
+['cName','cPhone','cNote','cPreviousDue'].forEach(id=>$(id).value='');
+$('customerMeasureFields').innerHTML='';renderCustomerMeasureFields();
+update();
+alert('কাস্টমার সংরক্ষণ হয়েছে');
+showTab('home');
+}
+
+function fillCustomers(){
+$('oCustomer').innerHTML='<option value="">কাস্টমার নির্বাচন করুন</option>'+
+customers.map(c=>`<option value="${c.id}">${esc(c.name)} - ${esc(c.phone)}</option>`).join('');
+}
+
+let editingOrderId=null;
+function getOrderItems(o){
+ if(Array.isArray(o.items)&&o.items.length)return o.items;
+ return [{type:o.type||'শার্ট',qty:Math.max(1,Number(o.qty)||1),measurements:o.measurements||{}}];
+}
+function addOrderItem(){
+ const items=readOrderItemsFromForm();
+ items.push({type:'শার্ট',qty:1,measurements:{}});
+ renderOrderItemForms(items);
+}
+function removeOrderItem(index){
+ const items=readOrderItemsFromForm();
+ if(items.length<=1){alert('অন্তত একটি পোশাক রাখতে হবে');return;}
+ items.splice(index,1);renderOrderItemForms(items);
+}
+function readOrderItemsFromForm(){
+ return Array.from(document.querySelectorAll('.order-garment')).map((card,i)=>({
+  type:card.querySelector('.garment-type').value,
+  qty:Math.max(1,Number(card.querySelector('.garment-qty').value)||1),
+  measurements:(()=>{const result={};card.querySelectorAll('[data-measure]').forEach(input=>{result[input.dataset.measure]=input.value;});return result;})()
+ }));
+}
+function renderOrderItemForms(items){
+ const customer=customers.find(c=>c.id===Number($('oCustomer').value));
+ $('orderItems').innerHTML=items.map((item,index)=>{
+  const type=item.type||'শার্ট';
+  const values=item.measurements&&Object.keys(item.measurements).length?item.measurements:(customer?.measurements?.[type]||customer?.measures?.[type]||{});
+  const options=Object.keys(garmentMeasures).map(t=>'<option value="'+esc(t)+'" '+(t===type?'selected':'')+'>'+esc(t)+'</option>').join('');
+  const baseFields=garmentMeasures[type]||[];
+  const allFields=[...baseFields,...Object.keys(values||{}).filter(k=>!baseFields.includes(k))];
+  const fields=allFields.map((field,i)=>'<div class="measure-card'+(type==='প্যান্ট'&&field==='লম্বা'?' measure-full':'')+'"><label>'+esc(field)+'</label><input type="number" step="0.25" min="0" data-measure="'+esc(field)+'" value="'+esc(values[field]||'')+'" placeholder="ইঞ্চি"></div>').join('');
+  return '<div class="order-garment"><h3>পোশাক '+(index+1)+'</h3><label>পোশাকের ধরন</label><select class="garment-type" onchange="changeOrderGarmentType('+index+',this.value)">'+options+'</select><label>কত পিস</label><input class="garment-qty" type="number" min="1" step="1" value="'+(Number(item.qty)||1)+'"><div class="measure-view"><b>'+esc(type)+'-এর মাপ (ইঞ্চি)</b><div class="measure">'+fields+'</div></div><button type="button" class="secondary" onclick="addOrderCustomMeasure('+index+')">+ এই পোশাকের নতুন মাপ যোগ করুন</button>'+(items.length>1?'<button type="button" class="remove-garment" onclick="removeOrderItem('+index+')">এই পোশাক বাদ দিন</button>':'')+'</div>';
+ }).join('');
+}
+function changeOrderGarmentType(index,type){
+ const items=readOrderItemsFromForm();
+ items[index].type=type;
+ items[index].measurements=customers.find(c=>c.id===Number($('oCustomer').value))?.measurements?.[type]||{};
+ renderOrderItemForms(items);
+}
+function addOrderCustomMeasure(index){
+ const items=readOrderItemsFromForm();
+ const name=prompt('নতুন মাপের নাম লিখুন (যেমন: ঘের, কবজি):');
+ if(!name||!name.trim())return;
+ const key=name.trim();
+ if(items[index].measurements[key]!==undefined){alert('এই মাপটি আগে থেকেই আছে');return;}
+ items[index].measurements[key]='';
+ renderOrderItemForms(items);
+}
+function loadOrderMeasures(){
+ const items=readOrderItemsFromForm();
+ renderOrderItemForms(items.length?items:[{type:'শার্ট',qty:1,measurements:{}}]);
+}
+$('oCustomer').addEventListener('change',()=>renderOrderItemForms(readOrderItemsFromForm().map(x=>({...x,measurements:customers.find(c=>c.id===Number($('oCustomer').value))?.measurements?.[x.type]||x.measurements}))));
+
+
+function updateOrderDue(){
+ const bill=Math.max(0,Number($('oBill').value)||0);
+ const paid=Math.max(0,Number($('oPaid').value)||0);
+ $('oDuePreview').textContent='৳'+Math.max(0,bill-paid);
+}
+$('oBill').addEventListener('input',updateOrderDue);
+
+function saveOrder(){
+let cid=Number($('oCustomer').value);
+let customer=customers.find(c=>c.id===cid);
+let bill=Number($('oBill').value);
+let paid=Number($('oPaid').value);
+const items=readOrderItemsFromForm();
+if(!customer){alert('কাস্টমার নির্বাচন করুন');return}
+if(!items.length||items.some(x=>!x.type||x.qty<1)){alert('অন্তত একটি পোশাক ও সঠিক পিসের সংখ্যা দিন');return}
+if(!bill||bill<0||paid<0||paid>bill){alert('বিল ও অগ্রিমের টাকা সঠিকভাবে দিন');return}
+const wasEditing=editingOrderId!==null;
+const first=items[0];
+const data={cid,name:customer.name,phone:customer.phone,items,type:first.type,qty:first.qty,measurements:first.measurements,note:$('oNote').value,date:$('oDate').value,delivery:$('oDelivery').value,bill,paid,due:bill-paid};
+if(editingOrderId!==null){
+ const existing=orders.find(o=>o.id===editingOrderId);
+ if(!existing){alert('অর্ডারটি পাওয়া যায়নি');cancelEditOrder();return}
+ Object.assign(existing,data);
+}else{
+ orders.push({id:Date.now(),...data});
+}
+save();
+cancelEditOrder();
+update();
+alert(wasEditing?'অর্ডার আপডেট হয়েছে':'অর্ডার সংরক্ষণ হয়েছে');
+showTab('home');
+}
+function editOrder(id){
+ const o=orders.find(x=>x.id===id);
+ if(!o)return;
+ editingOrderId=id;
+ fillCustomers();
+ $('oCustomer').value=String(o.cid);
+ renderOrderItemForms(getOrderItems(o).map(it=>({type:it.type,qty:it.qty,measurements:it.measurements||{}})));
+ $('oNote').value=o.note||'';
+ $('oDate').value=o.date||'';
+ $('oDelivery').value=o.delivery||'';
+ $('oBill').value=Number(o.bill)||0;
+ $('oPaid').value=Number(o.paid)||0;
+ $('orderFormTitle').textContent='অর্ডার সম্পাদনা করুন';
+ $('saveOrderButton').textContent='পরিবর্তন সংরক্ষণ করুন';
+ $('cancelEditOrder').style.display='block';
+ updateOrderDue();
+ showTab('order');
+ $('oCustomer').value=String(o.cid);
+ renderOrderItemForms(getOrderItems(o).map(it=>({type:it.type,qty:it.qty,measurements:it.measurements||{}})));
+}
+function cancelEditOrder(){
+ editingOrderId=null;
+ $('orderFormTitle').textContent='নতুন অর্ডার';
+ $('saveOrderButton').textContent='অর্ডার সংরক্ষণ';
+ $('cancelEditOrder').style.display='none';
+ ['oNote','oDate','oDelivery','oBill','oPaid'].forEach(id=>$(id).value='');
+ $('oCustomer').value='';
+ renderOrderItemForms([{type:'শার্ট',qty:1,measurements:{}}]);
+ $('oDate').value=new Date().toISOString().slice(0,10);
+ updateOrderDue();
+}
+
+function esc(s){
+return String(s??'').replace(/[&<>"']/g,c=>({
+'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
+}
+
+function renderOrders(){
+let q=$('search').value.toLowerCase().trim();
+let foundCustomers=customers.filter(c=>c.name.toLowerCase().includes(q)||String(c.phone||'').includes(q)).reverse();
+$('orders').innerHTML=foundCustomers.length?foundCustomers.map(c=>{
+ const list=orders.filter(o=>o.cid===c.id);
+ const oldDue=Number(c.previousDue)||0;
+ const bill=list.reduce((a,o)=>a+Number(o.bill||0),0);
+ const paid=list.reduce((a,o)=>a+Number(o.paid||0),0);
+ const orderDue=list.reduce((a,o)=>a+Number(o.due||0),0);
+ const totalDue=oldDue+orderDue;
+ return `<details class="item">
+ <summary style="cursor:pointer;list-style:none"><strong>${esc(c.name)}</strong><p>মোবাইল: ${esc(c.phone)}</p><p>অর্ডার: ${list.length}টি | আগের বাকি: ৳${oldDue} | বর্তমান বাকি: ৳${orderDue}</p><p><b>সর্বমোট বাকি: ৳${totalDue}</b></p></summary>
+ <hr><p>ঠিকানা / নোট: ${esc(c.note||'নেই')}</p>
+ <p>মোট অর্ডারের বিল: ৳${bill} | অর্ডারে জমা: ৳${paid}</p>
+ <p><b>আগের বাকি: ৳${oldDue}</b></p>
+ <div class="actions"><button class="secondary" onclick="addCustomerPayment(${c.id})">কাস্টমারের টাকা জমা নিন</button></div>
+ <div class="actions"><button class="secondary" onclick="printCustomerLedger(${c.id})">কাস্টমারের খাতা প্রিন্ট</button></div>
+ <h3>টাকা জমার ইতিহাস</h3>
+ ${(()=>{const tx=transactions.filter(t=>t.cid===c.id).slice().reverse();return tx.length?tx.map(t=>'<div class="item"><b>৳'+Number(t.amount||0)+'</b><p>তারিখ ও সময়: '+esc(new Date(t.dateTime).toLocaleString('bn-BD'))+'</p><p>'+esc(t.description||'টাকা জমা')+'</p>'+(t.allocations?.length?'<p>'+t.allocations.map(a=>esc(a.type)+': ৳'+Number(a.amount)).join(' | ')+'</p>':'')+'</div>').join(''):'<p>নতুন জমার ইতিহাস এখনো নেই। আগের জমার তথ্য অর্ডারের হিসাবে আছে।</p>';})()}
+
+ ${list.length?list.slice().reverse().map(o=>`<div class="item"><b>${getOrderItems(o).map(it=>esc(it.type)+' — '+(Number(it.qty)||1)+' পিস').join(' + ')}</b>
+ <p>অর্ডারের তারিখ: ${esc(o.date||'নেই')} | ডেলিভারি: ${esc(o.delivery||'নেই')}</p>
+ <p>মোট টাকা: ৳${o.bill} | জমা: ৳${o.paid} | বাকি: ৳${o.due}</p>
+ <p>বিবরণ: ${esc(o.note||'নেই')}</p>
+ ${getOrderItems(o).map(it=>`<div class="measure-view"><b>${esc(it.type)} — ${Number(it.qty)||1} পিসের মাপ (ইঞ্চি)</b><div>${Object.entries(it.measurements||{}).map(([k,v])=>'<span>'+esc(k)+': '+esc(v)+'″</span>').join('')||'মাপ সংরক্ষিত নেই'}</div></div>`).join('')}
+ <div class="actions"><button class="secondary" onclick="printOrderReceipt(${o.id})">রসিদ প্রিন্ট</button><button onclick="editOrder(${o.id})">সম্পাদনা</button><button onclick="sms(${o.id})">SMS</button><button class="secondary" onclick="addPayment(${o.id})">জমা নিন</button><button class="danger" onclick="deleteOrder(${o.id})">অর্ডার মুছুন</button></div></div>`).join(''):'<p>এখনো কোনো অর্ডার নেই।</p>'}
+ </details>`;
+}).join(''):'কোনো কাস্টমার পাওয়া যায়নি।';
+}
+function renderWorkOrders(){
+ const q=($('workSearch')?.value||'').toLowerCase().trim();
+ const sorted=orders.slice().sort((a,b)=>{
+  if(!a.delivery&&!b.delivery)return 0;
+  if(!a.delivery)return 1;
+  if(!b.delivery)return -1;
+  return a.delivery.localeCompare(b.delivery);
+ });
+ const found=sorted.filter(o=>{
+  const c=customers.find(x=>x.id===o.cid);
+  const garments=getOrderItems(o).map(it=>it.type).join(' ');
+  const hay=[o.name,o.phone,garments,c?.name,c?.phone].join(' ').toLowerCase();
+  return hay.includes(q);
+ });
+ $('workOrders').innerHTML=found.length?found.map(o=>{
+  const c=customers.find(x=>x.id===o.cid);
+  const items=getOrderItems(o);
+  const bill=Number(o.bill)||0, paid=Number(o.paid)||0, due=Number(o.due)||Math.max(0,bill-paid);
+  const garmentDetails=items.map(it=>{
+   const saved=c?.measurements?.[it.type]||c?.measures?.[it.type]||{};
+   const measures=Object.entries({...saved,...(it.measurements||{})}).filter(([k,v])=>v!==''&&v!==null&&v!==undefined);
+   return '<div class="item"><h3 style="margin:0 0 8px">'+esc(it.type)+' — '+(Number(it.qty)||1)+' পিস</h3><div class="measure-view"><b>'+esc(it.type)+'-এর মাপ (ইঞ্চি)</b><div>'+(measures.length?measures.map(([k,v])=>'<span><b>'+esc(k)+':</b> '+esc(v)+'″</span>').join(''):'এই পোশাকের মাপ পাওয়া যায়নি')+'</div></div></div>';
+  }).join('');
+  return '<div class="item">'+
+   '<h3 style="margin:0 0 8px">'+items.map(it=>esc(it.type)+' — '+(Number(it.qty)||1)+' পিস').join(' + ')+'</h3>'+
+   '<p><strong>কাস্টমার:</strong> '+esc(c?.name||o.name||'নেই')+' | <strong>মোবাইল:</strong> '+esc(c?.phone||o.phone||'নেই')+'</p>'+
+   '<p><strong>ডেলিভারি:</strong> '+esc(o.delivery||'তারিখ দেওয়া হয়নি')+'</p>'+
+   '<details class="order-details"><summary style="cursor:pointer;color:#087b58;font-weight:bold;padding:10px 0">অর্ডারের বিবরণ দেখুন — সব মাপ ও টাকার হিসাব</summary>'+
+   '<hr><p><strong>অর্ডারের তারিখ:</strong> '+esc(o.date||'নেই')+'</p>'+
+   '<p><strong>বিশেষ নির্দেশনা:</strong> '+esc(o.note||'কোনো বিশেষ নির্দেশনা নেই')+'</p>'+
+   garmentDetails+
+   '<div class="item" style="background:#f7f7f7"><b>পুরো অর্ডারের টাকার হিসাব (একবারই)</b>'+
+   '<p>মোট বিল: ৳'+bill+'</p><p>জমা টাকা: ৳'+paid+'</p><p><strong>বাকি টাকা: ৳'+due+'</strong></p></div>'+
+   '</details></div>';
+ }).join(''):'<p>এখনো কোনো অর্ডার পাওয়া যায়নি।</p>';
+}
+
+function renderPaidCustomers(){
+ const payers=customers.map(c=>{
+  const list=orders.filter(o=>o.cid===c.id);
+  const orderPaid=list.reduce((sum,o)=>sum+Number(o.paid||0),0);
+  const oldDuePaid=transactions.filter(t=>t.cid===c.id).reduce((sum,t)=>sum+(t.allocations||[]).filter(a=>a.type==='আগের বাকি').reduce((n,a)=>n+Number(a.amount||0),0),0);
+  const paid=orderPaid+oldDuePaid;
+  const bill=list.reduce((sum,o)=>sum+Number(o.bill||0),0);
+  return {customer:c,paid,bill,count:list.length};
+ }).filter(x=>x.paid>0).sort((a,b)=>b.paid-a.paid);
+ $('paidCustomers').innerHTML=payers.length?payers.map(x=>
+  '<div class="item"><b>'+esc(x.customer.name)+'</b>'+
+  '<p>মোবাইল: '+esc(x.customer.phone)+'</p>'+
+  '<p>মোট অর্ডার: '+x.count+'টি | মোট বিল: ৳'+x.bill+'</p>'+
+  '<p><strong>মোট জমা দিয়েছেন: ৳'+x.paid+'</strong></p></div>'
+ ).join(''):'<p>এখনো কোনো কাস্টমারের জমা টাকা নেই।</p>';
+}
+
+function renderDueCustomers(){
+ const q=($('dueSearch')?.value||'').toLowerCase().trim();
+ const debtors=customers.map(c=>{
+  const list=orders.filter(o=>o.cid===c.id);
+  const oldDue=Number(c.previousDue)||0;
+  const orderDue=list.reduce((sum,o)=>sum+Number(o.due||0),0);
+  return {customer:c,oldDue,orderDue,total:oldDue+orderDue};
+ }).filter(x=>x.total>0)
+   .filter(x=>x.customer.name.toLowerCase().includes(q)||String(x.customer.phone||'').toLowerCase().includes(q))
+   .sort((a,b)=>b.total-a.total);
+ $('dueResultCount').textContent=q?'খুঁজে পাওয়া বাকি কাস্টমার: '+debtors.length+' জন':'মোট বাকি কাস্টমার: '+debtors.length+' জন';
+ $('dueCustomers').innerHTML=debtors.length?debtors.map(x=>
+  '<div class="item"><b>'+esc(x.customer.name)+'</b>'+
+  '<p>মোবাইল: '+esc(x.customer.phone)+'</p>'+
+  '<p>আগের বাকি: ৳'+x.oldDue+'</p>'+
+  '<p>বর্তমান অর্ডারের বাকি: ৳'+x.orderDue+'</p>'+
+  '<p><strong>মোট পাওনা: ৳'+x.total+'</strong></p><button class="secondary" onclick="addCustomerPayment('+x.customer.id+')">টাকা জমা নিন</button></div>'
+ ).join(''):(q?'<p>এই নামে বা নম্বরে কোনো বাকি কাস্টমার পাওয়া যায়নি।</p>':'<p>আলহামদুলিল্লাহ, এখন কারও টাকা বাকি নেই।</p>');
+}
+function printDocument(title,body){
+ const w=window.open('','_blank');
+ if(!w){alert('প্রিন্ট চালু হয়নি। ব্রাউজারের পপ-আপ অনুমতি দিন।');return;}
+ w.document.write('<!doctype html><html lang="bn"><meta charset="utf-8"><title>'+esc(title)+'</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h1,h2{text-align:center}table{width:100%;border-collapse:collapse;margin:16px 0}td,th{border:1px solid #999;padding:8px;text-align:left}.muted{color:#555}button{padding:8px 16px}@media print{button{display:none}}</style><body><h1>RS.Tailors</h1><p style="text-align:center">Rafiqul Islam</p><h2>'+esc(title)+'</h2>'+body+'<p class="muted" style="text-align:center;margin-top:35px">ধন্যবাদ — RS.Tailors</p><button onclick="window.print()">প্রিন্ট করুন</button></body></html>');
+ w.document.close();
+}
+function printCustomerLedger(cid){
+ const c=customers.find(x=>x.id===cid);if(!c)return;
+ const list=orders.filter(o=>o.cid===cid);
+ const tx=transactions.filter(t=>t.cid===cid).slice().sort((a,b)=>String(a.dateTime).localeCompare(String(b.dateTime)));
+ const body='<p><b>কাস্টমার:</b> '+esc(c.name)+' | <b>মোবাইল:</b> '+esc(c.phone)+'</p><p><b>ঠিকানা/নোট:</b> '+esc(c.note||'নেই')+'</p><table><tr><th>তারিখ</th><th>অর্ডার</th><th>বিল</th><th>জমা</th><th>বাকি</th></tr>'+list.map(o=>'<tr><td>'+esc(o.date||'')+'</td><td>'+getOrderItems(o).map(i=>esc(i.type)+' '+(Number(i.qty)||1)+' পিস').join(', ')+'</td><td>৳'+Number(o.bill||0)+'</td><td>৳'+Number(o.paid||0)+'</td><td>৳'+Number(o.due||0)+'</td></tr>').join('')+'</table><p>আগের বাকি: ৳'+(Number(c.previousDue)||0)+'</p><h3>জমার ইতিহাস</h3><table><tr><th>তারিখ ও সময়</th><th>বিবরণ</th><th>জমা</th></tr>'+tx.map(t=>'<tr><td>'+esc(new Date(t.dateTime).toLocaleString('bn-BD'))+'</td><td>'+esc(t.description||'টাকা জমা')+'</td><td>৳'+Number(t.amount||0)+'</td></tr>').join('')+'</table><h3>বর্তমান মোট পাওনা: ৳'+((Number(c.previousDue)||0)+list.reduce((s,o)=>s+Number(o.due||0),0))+'</h3>';
+ printDocument('কাস্টমারের হিসাব খাতা',body);
+}
+function printOrderReceipt(id){
+ const o=orders.find(x=>x.id===id);if(!o)return;
+ const c=customers.find(x=>x.id===o.cid);
+ const body='<p><b>রসিদ নং:</b> '+o.id+' | <b>তারিখ:</b> '+esc(o.date||'')+'</p><p><b>কাস্টমার:</b> '+esc(c?.name||o.name)+' | <b>মোবাইল:</b> '+esc(c?.phone||o.phone)+'</p><table><tr><th>পোশাক</th><th>পিস</th></tr>'+getOrderItems(o).map(i=>'<tr><td>'+esc(i.type)+'</td><td>'+Number(i.qty||1)+'</td></tr>').join('')+'</table><p>ডেলিভারি: '+esc(o.delivery||'নির্ধারিত নয়')+'</p><p>মোট বিল: ৳'+Number(o.bill||0)+'</p><p>জমা: ৳'+Number(o.paid||0)+'</p><h3>বাকি: ৳'+Number(o.due||0)+'</h3><p>বিবরণ: '+esc(o.note||'নেই')+'</p>';
+ printDocument('অর্ডার রসিদ',body);
+}
+function renderReports(){
+ const from=$('reportFrom').value,to=$('reportTo').value;
+ const inRange=d=>(!from||String(d||'')>=from)&&(!to||String(d||'')<=to);
+ const os=orders.filter(o=>inRange(o.date));
+ const ts=transactions.filter(t=>inRange(String(t.dateTime||'').slice(0,10)));
+ const bill=os.reduce((s,o)=>s+Number(o.bill||0),0);
+ const orderAdvance=os.reduce((s,o)=>s+Number(o.paid||0),0);
+ const extraPayments=ts.reduce((s,t)=>s+Number(t.amount||0),0);
+ const due=os.reduce((s,o)=>s+Number(o.due||0),0);
+ $('reportResults').innerHTML='<div class="item"><p>অর্ডার: <b>'+os.length+'টি</b></p><p>মোট বিল: <b>৳'+bill+'</b></p><p>অর্ডারের জমা: <b>৳'+orderAdvance+'</b></p><p>নির্বাচিত সময়ে জমার লেনদেন: <b>৳'+extraPayments+'</b></p><p>নির্বাচিত অর্ডারের বর্তমান বাকি: <b>৳'+due+'</b></p><p class="muted">নোট: অর্ডারের জমা ও লেনদেনের টাকা আলাদা দেখানো হয়েছে; একসঙ্গে যোগ করলে একই টাকা দ্বিগুণ গণনা হতে পারে।</p></div><h3>অর্ডার তালিকা</h3>'+os.map(o=>'<div class="item">'+esc(o.name)+' — '+esc(o.date||'')+' — বিল ৳'+Number(o.bill||0)+' — জমা ৳'+Number(o.paid||0)+' — বাকি ৳'+Number(o.due||0)+'</div>').join('');
+}
+function printReport(){renderReports();printDocument('দোকানের হিসাব রিপোর্ট',$('reportResults').innerHTML);}
+function sms(id){
+const o=orders.find(x=>x.id===id);
+if(!o)return;
+const c=customers.find(x=>x.id===o.cid);
+const customerName=c?.name||o.name||'কাস্টমার';
+const phone=c?.phone||o.phone||'';
+const due=Number(o.due)||0;
+const msg=`আসসালামু আলাইকুম ${customerName} সাহেব।
+
+RS.Tailors থেকে আপনার অর্ডারটি সম্পন্ন করার জন্য ধন্যবাদ। আপনার অর্ডারের মোট বকেয়া রয়েছে ৳${due}।
+
+আপনার অর্ডারটি নেওয়ার সময় অনুগ্রহ করে বকেয়া টাকা পরিশোধ করার জন্য অনুরোধ রইল।
+
+( Raflqul Islam )`;
+location.href='sms:'+phone+'?body='+encodeURIComponent(msg);
+}
+
+function addPayment(id){
+ const o=orders.find(x=>x.id===id);
+ if(!o)return;
+ const amount=Number(prompt('এই অর্ডারে কত টাকা জমা নিয়েছেন?',o.due));
+ if(!Number.isFinite(amount)||amount<=0||amount>Number(o.due||0)){alert('টাকার পরিমাণ সঠিক নয়');return;}
+ o.paid=Number(o.paid||0)+amount;
+ o.due=Math.max(0,Number(o.bill||0)-o.paid);
+ transactions.push({id:Date.now(),cid:o.cid,orderId:o.id,amount,kind:'order',description:'অর্ডারের টাকা জমা',dateTime:new Date().toISOString()});
+ save();update();
+ alert('টাকা জমা সংরক্ষণ হয়েছে');
+}
+function addCustomerPayment(cid){
+ const c=customers.find(x=>x.id===cid);
+ if(!c)return;
+ const list=orders.filter(o=>o.cid===cid).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+ const oldDue=Math.max(0,Number(c.previousDue)||0);
+ const orderDue=list.reduce((sum,o)=>sum+Math.max(0,Number(o.due)||0),0);
+ const total=oldDue+orderDue;
+ if(total<=0){alert('এই কাস্টমারের কোনো বাকি নেই');return;}
+ const amount=Number(prompt('মোট বাকি ৳'+total+'। কত টাকা জমা নিয়েছেন?',total));
+ if(!Number.isFinite(amount)||amount<=0||amount>total){alert('টাকার পরিমাণ সঠিক নয়');return;}
+ let remaining=amount;
+ const allocations=[];
+ if(oldDue>0){
+  const used=Math.min(oldDue,remaining);
+  c.previousDue=oldDue-used;remaining-=used;
+  if(used>0)allocations.push({type:'আগের বাকি',amount:used});
+ }
+ list.forEach(o=>{
+  if(remaining<=0)return;
+  const due=Math.max(0,Number(o.due)||0);
+  const used=Math.min(due,remaining);
+  if(used>0){
+   o.paid=Number(o.paid||0)+used;
+   o.due=Math.max(0,Number(o.bill||0)-o.paid);
+   remaining-=used;
+   allocations.push({type:'অর্ডার '+(o.date||''),orderId:o.id,amount:used});
+  }
+ });
+ transactions.push({id:Date.now(),cid,orderId:null,amount,kind:'customer',description:'কাস্টমারের মোট বাকি থেকে টাকা জমা',allocations,dateTime:new Date().toISOString()});
+ save();update();
+ alert('৳'+amount+' জমা সংরক্ষণ হয়েছে');
+}
+
+function deleteOrder(id){
+if(!confirm('এই অর্ডারটি মুছতে চান?'))return;
+orders=orders.filter(o=>o.id!==id);
+save();update();
+}
+
+
+function exportBackup(){
+ const backup={app:'RS.Tailors',version:2,exportedAt:new Date().toISOString(),customers,orders,transactions};
+ const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement('a');
+ link.href=url;
+ link.download='RS_Tailors_Backup_'+new Date().toISOString().slice(0,10)+'.json';
+ document.body.appendChild(link);
+ link.click();
+ link.remove();
+ URL.revokeObjectURL(url);
+ $('backupStatus').textContent='ব্যাকআপ ফাইল তৈরি হয়েছে। iPhone Files-এ সংরক্ষণ করে রাখুন।';
+}
+function importBackup(){
+ const file=$('backupFile').files[0];
+ if(!file){alert('আগে JSON ব্যাকআপ ফাইল নির্বাচন করুন');return;}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const data=JSON.parse(reader.result);
+   if(!data||data.app!=='RS.Tailors'||!Array.isArray(data.customers)||!Array.isArray(data.orders)||(data.transactions!==undefined&&!Array.isArray(data.transactions))){
+    throw new Error('এটি RS.Tailors-এর সঠিক ব্যাকআপ ফাইল নয়');
+   }
+   if(!confirm('সতর্কতা: বর্তমান কাস্টমার ও অর্ডারের তথ্য ব্যাকআপের তথ্য দিয়ে প্রতিস্থাপন হবে। আগে বর্তমান তথ্যের ব্যাকআপ নিয়েছেন তো? পুনরুদ্ধার করবেন?'))return;
+   const oldCustomers=localStorage.getItem('rst_customers');
+   const oldOrders=localStorage.getItem('rst_orders');
+   const oldTransactions=localStorage.getItem('rst_transactions');
+   try{
+    localStorage.setItem('rst_customers',JSON.stringify(data.customers));
+    localStorage.setItem('rst_orders',JSON.stringify(data.orders));
+    localStorage.setItem('rst_transactions',JSON.stringify(data.transactions||[]));
+    customers=JSON.parse(localStorage.getItem('rst_customers')||'[]');
+    orders=JSON.parse(localStorage.getItem('rst_orders')||'[]');
+    transactions=JSON.parse(localStorage.getItem('rst_transactions')||'[]');
+   }catch(storageError){
+    if(oldCustomers===null)localStorage.removeItem('rst_customers');else localStorage.setItem('rst_customers',oldCustomers);
+    if(oldOrders===null)localStorage.removeItem('rst_orders');else localStorage.setItem('rst_orders',oldOrders);
+    if(oldTransactions===null)localStorage.removeItem('rst_transactions');else localStorage.setItem('rst_transactions',oldTransactions);
+    throw storageError;
+   }
+   update();
+   $('backupStatus').textContent='ব্যাকআপ সফলভাবে পুনরুদ্ধার হয়েছে। কাস্টমার: '+customers.length+' জন, অর্ডার: '+orders.length+'টি।';
+   $('backupFile').value='';
+   alert('ব্যাকআপ সফলভাবে পুনরুদ্ধার হয়েছে');
+  }catch(error){alert('ব্যাকআপ ফিরিয়ে আনা যায়নি: '+error.message);}
+ };
+ reader.onerror=()=>alert('ফাইলটি পড়া যায়নি। আবার চেষ্টা করুন।');
+ reader.readAsText(file);
+}
+
+function update(){
+$('totalOrders').textContent=orders.length;
+$('totalBill').textContent='৳'+orders.reduce((a,o)=>a+o.bill,0);
+const orderPaidTotal=orders.reduce((a,o)=>a+Number(o.paid||0),0);
+const oldDuePaidTotal=transactions.reduce((sum,t)=>sum+(t.allocations||[]).filter(a=>a.type==='আগের বাকি').reduce((n,a)=>n+Number(a.amount||0),0),0);
+$('totalPaid').textContent='৳'+(orderPaidTotal+oldDuePaidTotal);
+$('totalDue').textContent='৳'+(orders.reduce((a,o)=>a+o.due,0)+customers.reduce((a,c)=>a+(Number(c.previousDue)||0),0));
+$('recent').innerHTML=orders.length?orders.slice(-3).reverse().map(o=>`<div class="item"><b>${esc(o.name)}</b><p>${getOrderItems(o).map(it=>esc(it.type)+' '+(Number(it.qty)||1)+' পিস').join(' + ')} | বাকি ৳${o.due}</p></div>`).join(''):'এখনো কোনো অর্ডার নেই।';
+fillCustomers();
+renderOrders();
+renderDueCustomers();
+renderPaidCustomers();
+}
+
+$('oDate').value=new Date().toISOString().slice(0,10);
+loadOrderMeasures();
+update();
+initializeOwnerApp();
+</script>
+</body>
+</html>
