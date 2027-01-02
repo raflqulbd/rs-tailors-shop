@@ -202,11 +202,16 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 const $=id=>document.getElementById(id);
 const SUPABASE_URL='https://xgvwsrvitzbpdzmoovda.supabase.co';
 const SUPABASE_KEY='sb_publishable_qE8IKfUUUc8slit20lLL_Q_Vee_Qcvq';
-const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const supabaseClient=window.supabase?.createClient?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
 let cloudSession=null,cloudReady=false,cloudSyncTimer=null,cloudRetryTimer=null,cloudSyncInFlight=false,cloudSyncPending=false,cloudDirty=false,cloudRetryDelay=5000;
-let customers=JSON.parse(localStorage.getItem('rst_customers')||'[]');
-let orders=JSON.parse(localStorage.getItem('rst_orders')||'[]');
-let transactions=JSON.parse(localStorage.getItem('rst_transactions')||'[]');
+function readSavedArray(key){try{const value=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(value)?value:[];}catch(e){return [];}}
+const currentCustomers=readSavedArray('rst_customers');
+const currentOrders=readSavedArray('rst_orders');
+const legacyCustomers=readSavedArray('rst_v2_customers');
+const legacyOrders=readSavedArray('rst_v2_orders').map(o=>({...o,items:Array.isArray(o.items)?o.items:[{type:o.item||o.type||'শার্ট',qty:Math.max(1,Number(o.qty)||1),measurements:o.measurements||{}}]}));
+let customers=mergeById(currentCustomers,legacyCustomers);
+let orders=mergeById(currentOrders,legacyOrders);
+let transactions=readSavedArray('rst_transactions');
 // পুরোনো অ্যাপের শার্ট-প্যান্টের মাপ নতুন পোশাকভিত্তিক খাতায় স্থানান্তর
 customers.forEach(c=>{
  c.measurements=c.measurements||{};
@@ -342,7 +347,9 @@ if(data){customers=mergeById(customers,data.customers);orders=mergeById(orders,d
 cloudReady=true;save();update();await syncCloudNow();
 }
 async function ownerLogin(event){
-event.preventDefault();const b=$('ownerLoginButton'),e=$('loginError');
+event.preventDefault();
+if(!supabaseClient){$('loginError').textContent='ক্লাউড লগইন সংযোগ পাওয়া যায়নি। অ্যাপ লোকাল মোডে চালু আছে।';return;}
+const b=$('ownerLoginButton'),e=$('loginError');
 b.disabled=true;b.textContent='লগইন হচ্ছে…';e.textContent='';
 const {data,error}=await supabaseClient.auth.signInWithPassword({email:$('ownerEmail').value.trim(),password:$('ownerPassword').value});
 b.disabled=false;b.textContent='লগইন করুন';
@@ -358,6 +365,12 @@ $('cloudBar').textContent='লোকাল মোড · এই ডিভাই�
 }
 $('ownerLoginForm').addEventListener('submit',ownerLogin);
 async function initializeOwnerApp(){
+if(!supabaseClient){
+ $('loginGate').style.display='none';
+ $('appShell').style.display='block';
+ $('cloudBar').textContent='লোকাল মোড · ইন্টারনেট ছাড়া এই ডিভাইসে তথ্য সংরক্ষিত থাকবে';
+ return;
+}
 const {data,error}=await supabaseClient.auth.getSession();
 if(error||!data.session){
  $('loginGate').style.display='none';
