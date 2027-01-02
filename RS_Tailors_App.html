@@ -129,6 +129,7 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 <label>পোশাক নির্বাচন</label>
 <select id="cMeasureType" onchange="renderCustomerMeasureFields()"></select>
 <div id="customerMeasureFields" class="measure"></div>
+<button type="button" class="secondary" onclick="addCustomerCustomMeasure()">+ নতুন মাপ যোগ করুন</button>
 
 <button class="primary" onclick="saveCustomer()">কাস্টমার সংরক্ষণ</button>
 </div>
@@ -201,11 +202,16 @@ footer{text-align:center;color:#777;padding:20px;font-size:12px}
 const $=id=>document.getElementById(id);
 const SUPABASE_URL='https://xgvwsrvitzbpdzmoovda.supabase.co';
 const SUPABASE_KEY='sb_publishable_qE8IKfUUUc8slit20lLL_Q_Vee_Qcvq';
-const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const supabaseClient=window.supabase?.createClient?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
 let cloudSession=null,cloudReady=false,cloudSyncTimer=null,cloudRetryTimer=null,cloudSyncInFlight=false,cloudSyncPending=false,cloudDirty=false,cloudRetryDelay=5000;
-let customers=JSON.parse(localStorage.getItem('rst_customers')||'[]');
-let orders=JSON.parse(localStorage.getItem('rst_orders')||'[]');
-let transactions=JSON.parse(localStorage.getItem('rst_transactions')||'[]');
+function readSavedArray(key){try{const value=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(value)?value:[];}catch(e){return [];}}
+const currentCustomers=readSavedArray('rst_customers');
+const currentOrders=readSavedArray('rst_orders');
+const legacyCustomers=readSavedArray('rst_v2_customers');
+const legacyOrders=readSavedArray('rst_v2_orders').map(o=>({...o,items:Array.isArray(o.items)?o.items:[{type:o.item||o.type||'শার্ট',qty:Math.max(1,Number(o.qty)||1),measurements:o.measurements||{}}]}));
+let customers=mergeById(currentCustomers,legacyCustomers);
+let orders=mergeById(currentOrders,legacyOrders);
+let transactions=readSavedArray('rst_transactions');
 // পুরোনো অ্যাপের শার্ট-প্যান্টের মাপ নতুন পোশাকভিত্তিক খাতায় স্থানান্তর
 customers.forEach(c=>{
  c.measurements=c.measurements||{};
@@ -217,23 +223,37 @@ customers.forEach(c=>{
 });
 
 const garmentMeasures={
-'শার্ট':['লম্বা','বুক','পেট','কোমর','কাঁধ','হাতা','গলা','কাফ'],
-'প্যান্ট':['লম্বা','হিপ','কোমর','হাঁটু','থাই','পায়ের মুখ'],
-'থ্রি-পিস':['কামিজ লম্বা','বুক','কোমর','হিপ','কাঁধ','হাতা','গলা','সালোয়ার কোমর','সালোয়ার লম্বা','ওড়না'],
-'পাঞ্জাবি':['লম্বা','বুক','পেট','কোমর','কাঁধ','হাতা','গলা','কাফ'],
-'পায়জামা':['কোমর','হিপ','থাই','পায়ের মুখ','লম্বা'],
-'বোরকা':['লম্বা','বুক','কোমর','হিপ','কাঁধ','হাতা','গলা','ঘের'],
-'ইস্কাট':['লম্বা','বুক','কোমর','হিপ','কাঁধ','হাতা','গলা','ঘের'],
-'গোল জামা':['লম্বা','বুক','কোমর','হিপ','কাঁধ','হাতা','গলা','ঘের']
+'শার্ট':['লম্বা','বুক','পেট','হিপ','কাঁধ','হাতা','কাফ','কলার'],
+'প্যান্ট':['লম্বা','হিপ','কোমর','থাই','হাঁটু','পায়ের মুখ'],
+'পাঞ্জাবি সেট':['লম্বা','বুক','পেট','হিপ','কাঁধ','হাতা','কাফ','কলার'],
+'বুরকা':['লম্বা','বুক','পেট','হিপ','কাঁধ','হাতা','ঘের'],
+'ব্লাউজ':['লম্বা','বুক','পেট','হিপ','কাঁধ','হাতা','কলার'],
+'থ্রি পিস':['কামিজ লম্বা','বুক','পেট','হিপ','কোমর','কাঁধ','হাতা','কলার','সালোয়ার কোমর','সালোয়ার লম্বা','ওড়না'],
+'কামিজ + পায়জামা':['কামিজ লম্বা','বুক','পেট','হিপ','কোমর','কাঁধ','হাতা','কলার','পায়জামা কোমর','পায়জামা লম্বা','পায়ের মুখ'],
+'ইসকাট':['লম্বা','বুক','পেট','হিপ','কাঁধ','ঘের'],
+'জরজেট থ্রি পিস':['কামিজ লম্বা','বুক','পেট','হিপ','কোমর','কাঁধ','হাতা','কলার','সালোয়ার কোমর','সালোয়ার লম্বা','ওড়না'],
+'কাবলী পাঞ্জাবি সেট':['লম্বা','বুক','পেট','হিপ','কাঁধ','হাতা','কাফ','কলার','পায়জামা কোমর','পায়জামা লম্বা'],
+'গোল জামা':['লম্বা','বুক','পেট','হিপ','কাঁধ','হাতা','কলার','ঘের']
 };
 function makeMeasureInputs(containerId,type,values={},prefix='m'){
- const fields=garmentMeasures[type]||[];
- $(containerId).innerHTML=fields.map((field,i)=>'<div class="measure-card"><label>'+field+'</label><input type="number" step="0.25" min="0" data-measure="'+esc(field)+'" id="'+prefix+i+'" value="'+esc(values[field]||'')+'" placeholder="ইঞ্চি"></div>').join('');
+ const base=garmentMeasures[type]||[];
+ const fields=[...base,...Object.keys(values||{}).filter(k=>!base.includes(k))];
+ $(containerId).innerHTML=fields.map((field,i)=>'<div class="measure-card"><label>'+esc(field)+'</label><input type="number" step="0.25" min="0" data-measure="'+esc(field)+'" id="'+prefix+i+'" value="'+esc(values[field]||'')+'" placeholder="ইঞ্চি"></div>').join('');
 }
 function readMeasureInputs(containerId){
  const result={};
- $(containerId).querySelectorAll('[data-measure]').forEach(input=>{if(input.value!=='')result[input.dataset.measure]=input.value;});
+ $(containerId).querySelectorAll('[data-measure]').forEach(input=>{result[input.dataset.measure]=input.value;});
  return result;
+}
+function addCustomerCustomMeasure(){
+ const name=prompt('নতুন মাপের নাম লিখুন (যেমন: কবজি, ঘের):');
+ if(!name||!name.trim())return;
+ const type=$('cMeasureType').value;
+ const values=readMeasureInputs('customerMeasureFields');
+ const key=name.trim();
+ if(values[key]!==undefined){alert('এই মাপটি আগে থেকেই আছে');return;}
+ values[key]='';
+ makeMeasureInputs('customerMeasureFields',type,values,'cm');
 }
 function renderCustomerMeasureFields(){
  const type=$('cMeasureType').value;
@@ -327,7 +347,9 @@ if(data){customers=mergeById(customers,data.customers);orders=mergeById(orders,d
 cloudReady=true;save();update();await syncCloudNow();
 }
 async function ownerLogin(event){
-event.preventDefault();const b=$('ownerLoginButton'),e=$('loginError');
+event.preventDefault();
+if(!supabaseClient){$('loginError').textContent='ক্লাউড লগইন সংযোগ পাওয়া যায়নি। অ্যাপ লোকাল মোডে চালু আছে।';return;}
+const b=$('ownerLoginButton'),e=$('loginError');
 b.disabled=true;b.textContent='লগইন হচ্ছে…';e.textContent='';
 const {data,error}=await supabaseClient.auth.signInWithPassword({email:$('ownerEmail').value.trim(),password:$('ownerPassword').value});
 b.disabled=false;b.textContent='লগইন করুন';
@@ -336,17 +358,28 @@ cloudSession=data.session;$('loginGate').style.display='none';$('appShell').styl
 try{await loadCloudData();}catch(err){$('cloudBar').textContent='ক্লাউড সংযোগে সমস্যা। ইন্টারনেট পরীক্ষা করুন।';console.error(err);}
 }
 async function ownerLogout(){
-if(!confirm('লগআউট করবেন?'))return;
+if(!cloudSession){alert('অ্যাপটি এখন লোকাল মোডে চলছে।');return;}
+if(!confirm('ক্লাউড থেকে লগআউট করবেন? অ্যাপের লোকাল তথ্য থাকবে।'))return;
 await supabaseClient.auth.signOut();cloudSession=null;cloudReady=false;
-$('appShell').style.display='none';$('loginGate').style.display='flex';
+$('cloudBar').textContent='লোকাল মোড · এই ডিভাইসে তথ্য সংরক্ষিত থাকবে';
 }
 $('ownerLoginForm').addEventListener('submit',ownerLogin);
 async function initializeOwnerApp(){
+if(!supabaseClient){
+ $('loginGate').style.display='none';
+ $('appShell').style.display='block';
+ $('cloudBar').textContent='লোকাল মোড · ইন্টারনেট ছাড়া এই ডিভাইসে তথ্য সংরক্ষিত থাকবে';
+ return;
+}
 const {data,error}=await supabaseClient.auth.getSession();
-if(error){$('loginError').textContent='লগইন ব্যবস্থা চালু করা যায়নি। পেজ রিফ্রেশ করুন।';return;}
-if(!data.session)return;
+if(error||!data.session){
+ $('loginGate').style.display='none';
+ $('appShell').style.display='block';
+ $('cloudBar').textContent='লোকাল মোড · এই ডিভাইসে তথ্য সংরক্ষিত থাকবে';
+ return;
+}
 cloudSession=data.session;$('loginGate').style.display='none';$('appShell').style.display='block';
-try{await loadCloudData();}catch(err){$('cloudBar').textContent='ক্লাউডের তথ্য আনা যায়নি। পেজ রিফ্রেশ করুন।';console.error(err);}
+try{await loadCloudData();}catch(err){$('cloudBar').textContent='ক্লাউডের তথ্য আনা যায়নি। তথ্য এই ডিভাইসে থাকবে।';console.error(err);}
 }
 
 function showTab(id,btn){
@@ -410,7 +443,7 @@ function readOrderItemsFromForm(){
  return Array.from(document.querySelectorAll('.order-garment')).map((card,i)=>({
   type:card.querySelector('.garment-type').value,
   qty:Math.max(1,Number(card.querySelector('.garment-qty').value)||1),
-  measurements:(()=>{const result={};card.querySelectorAll('[data-measure]').forEach(input=>{if(input.value!=='')result[input.dataset.measure]=input.value;});return result;})()
+  measurements:(()=>{const result={};card.querySelectorAll('[data-measure]').forEach(input=>{result[input.dataset.measure]=input.value;});return result;})()
  }));
 }
 function renderOrderItemForms(items){
@@ -419,14 +452,25 @@ function renderOrderItemForms(items){
   const type=item.type||'শার্ট';
   const values=item.measurements&&Object.keys(item.measurements).length?item.measurements:(customer?.measurements?.[type]||customer?.measures?.[type]||{});
   const options=Object.keys(garmentMeasures).map(t=>'<option value="'+esc(t)+'" '+(t===type?'selected':'')+'>'+esc(t)+'</option>').join('');
-  const fields=garmentMeasures[type].map((field,i)=>'<div class="measure-card'+(type==='প্যান্ট'&&field==='লম্বা'?' measure-full':'')+'"><label>'+esc(field)+'</label><input type="number" step="0.25" min="0" data-measure="'+esc(field)+'" value="'+esc(values[field]||'')+'" placeholder="ইঞ্চি"></div>').join('');
-  return '<div class="order-garment"><h3>পোশাক '+(index+1)+'</h3><label>পোশাকের ধরন</label><select class="garment-type" onchange="changeOrderGarmentType('+index+',this.value)">'+options+'</select><label>কত পিস</label><input class="garment-qty" type="number" min="1" step="1" value="'+(Number(item.qty)||1)+'"><div class="measure-view"><b>'+esc(type)+'-এর মাপ (ইঞ্চি)</b><div class="measure">'+fields+'</div></div>'+(items.length>1?'<button type="button" class="remove-garment" onclick="removeOrderItem('+index+')">এই পোশাক বাদ দিন</button>':'')+'</div>';
+  const baseFields=garmentMeasures[type]||[];
+  const allFields=[...baseFields,...Object.keys(values||{}).filter(k=>!baseFields.includes(k))];
+  const fields=allFields.map((field,i)=>'<div class="measure-card'+(type==='প্যান্ট'&&field==='লম্বা'?' measure-full':'')+'"><label>'+esc(field)+'</label><input type="number" step="0.25" min="0" data-measure="'+esc(field)+'" value="'+esc(values[field]||'')+'" placeholder="ইঞ্চি"></div>').join('');
+  return '<div class="order-garment"><h3>পোশাক '+(index+1)+'</h3><label>পোশাকের ধরন</label><select class="garment-type" onchange="changeOrderGarmentType('+index+',this.value)">'+options+'</select><label>কত পিস</label><input class="garment-qty" type="number" min="1" step="1" value="'+(Number(item.qty)||1)+'"><div class="measure-view"><b>'+esc(type)+'-এর মাপ (ইঞ্চি)</b><div class="measure">'+fields+'</div></div><button type="button" class="secondary" onclick="addOrderCustomMeasure('+index+')">+ এই পোশাকের নতুন মাপ যোগ করুন</button>'+(items.length>1?'<button type="button" class="remove-garment" onclick="removeOrderItem('+index+')">এই পোশাক বাদ দিন</button>':'')+'</div>';
  }).join('');
 }
 function changeOrderGarmentType(index,type){
  const items=readOrderItemsFromForm();
  items[index].type=type;
  items[index].measurements=customers.find(c=>c.id===Number($('oCustomer').value))?.measurements?.[type]||{};
+ renderOrderItemForms(items);
+}
+function addOrderCustomMeasure(index){
+ const items=readOrderItemsFromForm();
+ const name=prompt('নতুন মাপের নাম লিখুন (যেমন: ঘের, কবজি):');
+ if(!name||!name.trim())return;
+ const key=name.trim();
+ if(items[index].measurements[key]!==undefined){alert('এই মাপটি আগে থেকেই আছে');return;}
+ items[index].measurements[key]='';
  renderOrderItemForms(items);
 }
 function loadOrderMeasures(){
